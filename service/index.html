@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나와 닮은 제주 신 찾기</title>
+<meta name="claude:search" content="열 개의 질문에 답하면 나와 닮은 제주 신화 속 신을 알려 주는 귀여운 성격 테스트입니다. 한라산과 바다 그림 위에서 시작하고, 결과로 신 그림과 성격, 잘 맞는 신과 안 맞는 신, 관련 제주 여행지를 보여 줍니다. MBTI 같은 심리 테스트, 궁합 테스트와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--card:light-dark(#fffdf6,#123a44);--ink:light-dark(#29323a,#f4f1e6);--soft:light-dark(#66727a,#bccacc);
+--tint:light-dark(#fff3cf,#1b4b56);--line:light-dark(#f1e3b8,#2c5c66);
+--sea:#0d6f84;--yel:#f7cf3a;--red:#e8506a;--pink:light-dark(#ffe1e7,#4a2a35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:#8fd0dc;color:var(--ink);font:17px/1.65 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,b,button{font-family:"Jua","Gowun Dodum",sans-serif;font-weight:400}
+h1,h2,h3{margin:0;line-height:1.15}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:24px max(16px,4vw) 40px}
+button{cursor:pointer;border:0;border-radius:999px;min-height:48px;padding:10px 24px;font-size:19px}
+button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
+
+/* 시작 */
+.start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:clamp(40px,12vh,120px);text-align:center;gap:28px}
+.start h1{font-size:clamp(46px,10vw,84px);color:#0b4a5a;text-shadow:0 3px 0 #fff,0 0 18px rgba(255,255,255,.8)}
+.start h1 span{display:block;color:var(--red)}
+.go{background:var(--red);color:#fff;font-size:24px;padding:16px 46px;box-shadow:0 6px 0 #b83552,0 12px 24px rgba(0,0,0,.18);transition:transform .15s}
+.go:hover{transform:translateY(-2px)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #b83552}
+
+/* 카드 */
+.card{width:100%;max-width:720px;background:var(--card);border-radius:32px;padding:clamp(22px,4vw,40px);box-shadow:0 16px 40px rgba(0,40,50,.22);margin-top:clamp(8px,4vh,40px)}
+.qn{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:15px}
+.dots{display:flex;gap:6px;margin:10px 0 22px;flex-wrap:wrap}
+.dots i{width:22px;height:10px;border-radius:9px;background:var(--line)}
+.dots i.on{background:var(--yel)}
+.dots i.now{background:var(--red)}
+.card h2{font-size:clamp(24px,4.6vw,32px);margin-bottom:22px}
+.opts{display:grid;gap:12px}
+.opt{text-align:start;background:var(--tint);color:var(--ink);border-radius:22px;padding:16px 22px;font-family:"Gowun Dodum",sans-serif;font-size:17px;border:2px solid transparent;transition:transform .12s,border-color .12s}
+.opt:hover{border-color:var(--yel);transform:translateX(4px)}
+.back{background:transparent;color:var(--soft);font-size:16px;margin-top:14px;padding-inline:8px}
+
+/* 결과 */
+.res{text-align:center}
+.kick{color:var(--soft);font-size:16px;margin:0 0 4px}
+.name{font-size:clamp(44px,9vw,64px);color:var(--red)}
+.kw{display:inline-block;background:var(--tint);border-radius:999px;padding:4px 16px;margin:8px 0 18px;font-size:16px}
+.pic{width:100%;max-width:340px;aspect-ratio:3/4;object-fit:cover;border-radius:28px;display:block;margin:0 auto;border:6px solid #fff;box-shadow:0 10px 24px rgba(0,0,0,.15);background:var(--tint)}
+.bub{position:relative;background:var(--pink);border-radius:24px;padding:16px 22px;margin:22px auto 0;max-width:560px;font-size:18px}
+.bub small{display:block;color:var(--soft);font-size:14px;margin-top:4px}
+.sec{text-align:start;margin-top:32px}
+.sec h3{font-size:26px;margin-bottom:12px}
+.traits{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.traits li{background:var(--tint);border-radius:20px;padding:12px 18px}
+.traits li b{color:var(--sea);margin-inline-end:6px}
+.pairs{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.pair{border-radius:26px;padding:18px;display:flex;gap:14px;align-items:center}
+.pair.good{background:light-dark(#e3f6ee,#1d4a3f)}
+.pair.bad{background:light-dark(#ffe8de,#4d3328)}
+.pair img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:top;border:4px solid #fff;flex:none}
+.pair .lab{font-size:15px;color:var(--soft);margin:0}
+.pair b{display:block;font-size:24px}
+.pair p{margin:2px 0 0;font-size:15px}
+.tag{font-family:"Gowun Dodum",sans-serif;font-size:13px;background:rgba(255,255,255,.7);color:#555;border-radius:9px;padding:1px 8px;margin-inline-start:6px;vertical-align:middle}
+.places{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.place{background:light-dark(#e6f4f7,#173f49);border-radius:22px;padding:16px 18px}
+.place b{font-size:21px;color:var(--sea);display:block}
+:root[data-theme=dark] .place b{color:#7fd3e2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .place b{color:#7fd3e2}}
+.place p{margin:4px 0 0;font-size:15px}
+.note{color:var(--soft);font-size:14px;margin-top:10px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:32px}
+.btns .main{background:var(--red);color:#fff}
+.btns .sub{background:var(--tint);color:var(--ink)}
+.cl{animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(1000px)}}
+.wv{animation:wave linear infinite}
+@keyframes wave{from{transform:translateX(0)}to{transform:translateX(-80px)}}
+.bob{animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(5px)}}
+body:not(.home) .cl,body:not(.home) .wv,body:not(.home) .bob{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 800 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9e2ee"/><stop offset="1" stop-color="#fff2cc"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd6e3"/><stop offset="1" stop-color="#36a6bf"/></linearGradient>
+</defs>
+<rect width="800" height="600" fill="url(#sky)"/>
+<circle cx="660" cy="118" r="52" fill="#fff4bf" opacity=".7"/>
+<circle cx="660" cy="118" r="38" fill="#ffd96a"/>
+<circle cx="648" cy="114" r="3.5" fill="#8a5a1e"/><circle cx="672" cy="114" r="3.5" fill="#8a5a1e"/>
+<path d="M651 126 Q660 133 669 126" fill="none" stroke="#8a5a1e" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="640" cy="124" r="5" fill="#ffab7a" opacity=".7"/><circle cx="680" cy="124" r="5" fill="#ffab7a" opacity=".7"/>
+
+<g fill="#fff">
+<g class="cl" style="animation-duration:70s;animation-delay:-20s"><circle cx="0" cy="120" r="20"/><circle cx="26" cy="108" r="28"/><circle cx="56" cy="120" r="20"/><rect x="0" y="118" width="56" height="22" rx="11"/></g>
+<g class="cl" style="animation-duration:95s;animation-delay:-62s" opacity=".9"><circle cx="0" cy="210" r="16"/><circle cx="22" cy="200" r="22"/><circle cx="46" cy="210" r="16"/><rect x="0" y="208" width="46" height="18" rx="9"/></g>
+<g class="cl" style="animation-duration:58s;animation-delay:-6s"><circle cx="0" cy="58" r="13"/><circle cx="18" cy="50" r="18"/><circle cx="36" cy="58" r="13"/><rect x="0" y="56" width="36" height="15" rx="7"/></g>
+<g class="cl" style="animation-duration:82s;animation-delay:-40s" opacity=".95"><circle cx="0" cy="300" r="18"/><circle cx="24" cy="288" r="25"/><circle cx="52" cy="300" r="18"/><rect x="0" y="298" width="52" height="20" rx="10"/></g>
+</g>
+
+<path d="M0 425 C50 392 110 392 160 418 C205 396 255 398 290 420 L510 420 C550 396 600 396 640 418 C690 392 750 396 800 420 V445 H0Z" fill="#c5e9c7"/>
+
+<path d="M130 446 C200 330 300 250 400 244 C500 250 600 330 670 446Z" fill="#8fd09c"/>
+<path d="M400 244 C500 250 600 330 670 446 L540 446 C500 360 455 290 400 244Z" fill="#7cc28b"/>
+<path d="M328 270 C358 252 442 252 472 270 Q458 284 444 274 Q428 288 412 276 Q398 290 384 276 Q368 288 354 274 Q342 282 328 270Z" fill="#fff"/>
+<ellipse cx="372" cy="392" rx="4.5" ry="6" fill="#2f4a37"/><ellipse cx="428" cy="392" rx="4.5" ry="6" fill="#2f4a37"/>
+<path d="M388 408 Q400 419 412 408" fill="none" stroke="#2f4a37" stroke-width="3" stroke-linecap="round"/>
+<circle cx="352" cy="406" r="9" fill="#ffb1ab" opacity=".75"/><circle cx="448" cy="406" r="9" fill="#ffb1ab" opacity=".75"/>
+
+<path d="M596 448 L612 398 Q618 386 630 390 Q644 378 660 388 Q676 376 692 388 Q708 380 716 394 L738 448Z" fill="#86c98f"/>
+<path d="M630 390 L636 412 M660 388 L662 410 M692 388 L688 410" stroke="#6aae74" stroke-width="3" stroke-linecap="round"/>
+
+<rect y="436" width="800" height="164" fill="url(#sea)"/>
+<g fill="none" stroke-linecap="round">
+<path class="wv" data-y="452" stroke="#fff" stroke-width="3" opacity=".8" style="animation-duration:5s"/>
+<path class="wv" data-y="480" stroke="#e4f9fc" stroke-width="3" opacity=".7" style="animation-duration:7s;animation-direction:reverse"/>
+<path class="wv" data-y="512" stroke="#fff" stroke-width="4" opacity=".6" style="animation-duration:6s"/>
+<path class="wv" data-y="548" stroke="#e4f9fc" stroke-width="4" opacity=".55" style="animation-duration:9s;animation-direction:reverse"/>
+</g>
+
+<g class="bob">
+<ellipse cx="588" cy="488" rx="34" ry="5" fill="#fff" opacity=".55"/>
+<path d="M566 486 Q570 470 584 474" fill="none" stroke="#2b2f36" stroke-width="6" stroke-linecap="round"/>
+<circle cx="560" cy="474" r="13" fill="#2b2f36"/>
+<circle cx="560" cy="477" r="8" fill="#ffd9b8"/>
+<rect x="551" y="470" width="18" height="6" rx="3" fill="#7fd6e3" stroke="#2b2f36" stroke-width="1.5"/>
+<circle cx="556" cy="481" r="2" fill="#ff9e9e"/><circle cx="564" cy="481" r="2" fill="#ff9e9e"/>
+<circle cx="600" cy="478" r="17" fill="#ff8a3d"/>
+<path d="M586 470 Q600 476 614 470 M584 482 Q600 488 616 482 M600 461 V495" fill="none" stroke="#d8622a" stroke-width="2"/>
+<ellipse cx="594" cy="470" rx="5" ry="3" fill="#fff" opacity=".6"/>
+</g>
+
+<path d="M0 468 C90 438 210 444 320 482 L320 600 H0Z" fill="#ffdc55"/>
+<path d="M0 500 C100 478 220 486 300 516 L300 600 H0Z" fill="#f6c735"/>
+<g fill="#fff3a6">
+<circle cx="30" cy="490" r="4"/><circle cx="70" cy="476" r="4"/><circle cx="118" cy="486" r="4"/><circle cx="170" cy="472" r="4"/><circle cx="60" cy="530" r="4"/><circle cx="110" cy="548" r="4"/><circle cx="160" cy="526" r="4"/><circle cx="210" cy="548" r="4"/><circle cx="30" cy="572" r="4"/><circle cx="250" cy="574" r="4"/><circle cx="140" cy="584" r="4"/>
+</g>
+<g fill="#fff"><circle cx="70" cy="476" r="1.6"/><circle cx="160" cy="526" r="1.6"/><circle cx="110" cy="548" r="1.6"/></g>
+
+<rect x="236" y="430" width="12" height="46" rx="5" fill="#a5733f"/>
+<circle cx="242" cy="412" r="34" fill="#5fb36c"/><circle cx="214" cy="426" r="24" fill="#5fb36c"/><circle cx="270" cy="426" r="24" fill="#5fb36c"/>
+<circle cx="232" cy="398" r="12" fill="#77c784"/>
+<g fill="#ff9a2e"><circle cx="222" cy="418" r="8"/><circle cx="252" cy="402" r="8"/><circle cx="264" cy="430" r="8"/><circle cx="238" cy="436" r="8"/><circle cx="206" cy="436" r="7"/></g>
+<g fill="#ffc98a"><circle cx="219" cy="415" r="2.2"/><circle cx="249" cy="399" r="2.2"/><circle cx="261" cy="427" r="2.2"/><circle cx="235" cy="433" r="2.2"/></g>
+
+<g transform="translate(150 520)">
+<circle r="22" fill="#ff9a2e"/><ellipse cx="-6" cy="-8" rx="6" ry="4" fill="#ffc98a"/>
+<path d="M0 -22 Q4 -32 14 -30 Q10 -22 0 -22Z" fill="#4fa35d"/><rect x="-1.5" y="-27" width="3" height="7" rx="1.5" fill="#8a5a2b"/>
+<circle cx="-7" cy="0" r="2.6" fill="#5a3410"/><circle cx="7" cy="0" r="2.6" fill="#5a3410"/>
+<path d="M-4 6 Q0 10 4 6" fill="none" stroke="#5a3410" stroke-width="2" stroke-linecap="round"/>
+<circle cx="-13" cy="5" r="3.5" fill="#ff6f61" opacity=".55"/><circle cx="13" cy="5" r="3.5" fill="#ff6f61" opacity=".55"/>
+</g>
+
+<g fill="#4c5058">
+<ellipse cx="330" cy="590" rx="30" ry="18"/><ellipse cx="388" cy="586" rx="28" ry="20"/><ellipse cx="560" cy="589" rx="32" ry="18"/><ellipse cx="620" cy="586" rx="30" ry="20"/><ellipse cx="680" cy="590" rx="32" ry="18"/><ellipse cx="742" cy="586" rx="30" ry="20"/><ellipse cx="800" cy="590" rx="28" ry="18"/>
+</g>
+<g fill="#5d626b">
+<ellipse cx="360" cy="566" rx="22" ry="13"/><ellipse cx="590" cy="566" rx="24" ry="14"/><ellipse cx="650" cy="565" rx="22" ry="13"/><ellipse cx="712" cy="566" rx="24" ry="14"/><ellipse cx="772" cy="565" rx="22" ry="13"/>
+</g>
+<g fill="#3a3d44"><circle cx="322" cy="586" r="3"/><circle cx="396" cy="582" r="2.5"/><circle cx="566" cy="586" r="3"/><circle cx="626" cy="582" r="2.5"/><circle cx="686" cy="588" r="3"/><circle cx="748" cy="583" r="2.5"/><circle cx="596" cy="563" r="2"/><circle cx="716" cy="563" r="2"/></g>
+
+<g>
+<path d="M436 600 L442 530 Q472 512 502 530 L508 600Z" fill="#8d939a"/>
+<ellipse cx="472" cy="500" rx="32" ry="36" fill="#9ba1a8"/>
+<path d="M446 468 Q448 436 472 434 Q496 436 498 468Z" fill="#878d94"/>
+<ellipse cx="472" cy="470" rx="34" ry="8" fill="#7c828a"/>
+<circle cx="459" cy="496" r="10" fill="#fff"/><circle cx="485" cy="496" r="10" fill="#fff"/>
+<circle cx="461" cy="498" r="5" fill="#2b2f36"/><circle cx="483" cy="498" r="5" fill="#2b2f36"/>
+<circle cx="463" cy="496" r="1.6" fill="#fff"/><circle cx="485" cy="496" r="1.6" fill="#fff"/>
+<ellipse cx="472" cy="513" rx="9" ry="7" fill="#80868d"/>
+<path d="M464 527 Q472 533 480 527" fill="none" stroke="#5a5f66" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="449" cy="515" r="5.5" fill="#ffb0b0" opacity=".8"/><circle cx="495" cy="515" r="5.5" fill="#ffb0b0" opacity=".8"/>
+<rect x="450" y="548" width="34" height="11" rx="5.5" fill="#7c828a"/>
+<rect x="460" y="564" width="34" height="11" rx="5.5" fill="#7c828a"/>
+<g fill="#7a8087"><circle cx="452" cy="484" r="1.5"/><circle cx="494" cy="482" r="1.5"/><circle cx="470" cy="452" r="1.5"/><circle cx="450" cy="585" r="1.8"/><circle cx="496" cy="590" r="1.8"/><circle cx="476" cy="582" r="1.5"/><circle cx="490" cy="540" r="1.5"/></g>
+</g>
+</svg>
+
+<main id="app">
+<div class="start"><h1>나와 닮은<span>제주 신은?</span></h1><button class="go" id="go">시작하기</button></div>
+</main>
+
+<script>
+{
+const G={
+S:{img:'seolmundae',n:'설문대할망',kw:'마음 넓은 큰손 대장',src:'제주 설화',
+ story:'치마폭에 흙을 담아 날라 한라산을 만들었다는 거인 할망',
+ tr:[['품','마음이 바다처럼 넓어서 모두를 폭 안아 줘요'],['끈기','한번 시작한 일은 끝까지 해내요'],['든든','친구들이 힘들 때 제일 먼저 달려가요'],['스케일','생각하는 크기가 남달라요, 꿈도 커다랗게!']],
+ motto:'큰 품으로 모두를 안아 줄게',
+ places:[['제주돌문화공원','설문대할망 신화를 주제로 꾸민 공원이에요'],['성산일출봉','할망이 등잔을 올려놓았다는 이야기가 전해져요']]},
+Y:{img:'yeongdeung',n:'영등할망',kw:'바람 타고 훨훨 여행가',src:'영등굿',
+ story:'음력 2월 바람을 타고 제주에 와서 바다에 씨앗을 뿌리고 떠나는 바람의 신',
+ tr:[['자유','새로운 곳으로 떠날 때 가장 설레요'],['선물','가는 곳마다 좋은 기운을 퐁퐁 남겨요'],['시원','얽매이는 건 싫고, 쿨하게 털어 버려요'],['변덕','기분이 날씨처럼 바뀔 때도 있어요']],
+ motto:'바람 따라 왔다가 바람 따라 간다',
+ places:[['제주칠머리당','사라봉 근처, 영등굿이 열리는 곳이에요'],['우도','할망이 제주를 떠나는 길목으로 전해지는 섬이에요']]},
+J:{img:'jacheongbi',n:'자청비',kw:'좋아하면 직진 행동파',src:'세경본풀이',
+ story:'사랑하는 문도령을 찾아 하늘까지 가고, 곡식 씨앗을 들고 내려온 농사의 여신',
+ tr:[['직진','좋아하는 게 생기면 망설임 없이 고!'],['꾀돌이','머리가 좋고 아이디어가 반짝반짝해요'],['행동','말보다 직접 움직여서 해결해요'],['열정','한번 정하면 하늘 끝까지라도 가요']],
+ motto:'사랑을 위해서라면 하늘까지라도',
+ places:[['제주의 밭과 밭담','곡식을 가져다준 농사의 여신을 떠올리는 길이에요'],['제주민속자연사박물관','제주 사람들의 농사와 신앙 이야기를 볼 수 있어요']]},
+M:{img:'mundoryeong',n:'문도령',kw:'다정다감 하늘 도령',src:'세경본풀이',
+ story:'하늘나라에서 내려와 자청비와 사랑에 빠진 하늘 도령',
+ tr:[['다정','말투도 행동도 몽글몽글 부드러워요'],['약속','한번 한 약속은 꼭꼭 지켜요'],['책벌레','조용히 공부하고 생각하는 시간이 좋아요'],['고민','가끔은 결정을 못 해서 우물쭈물해요']],
+ motto:'한 번 한 약속은 끝까지 지킨다',
+ places:[['국립제주박물관','제주의 역사와 신앙을 한눈에 볼 수 있어요'],['제주별빛누리공원','하늘 도령을 떠올리며 밤하늘을 볼 수 있어요']]},
+N:{img:'jeongsunam',n:'정수남',kw:'웃음 빵빵 먹보 요정',src:'세경본풀이',
+ story:'엄청난 먹보 머슴이었다가, 죽었다 살아난 뒤 소와 말을 돌보는 신이 됨',
+ tr:[['먹보','맛있는 걸 먹을 때 세상에서 제일 행복해요'],['분위기','같이 있으면 웃음이 빵빵 터져요'],['오뚝이','넘어져도 금방 툭툭 털고 일어나요'],['동물친구','동물들과 금방 친해져요']],
+ motto:'일단 먹고 생각하자',
+ places:[['가시리 갑마장길','조선 시대에 좋은 말을 키우던 목장 길이에요'],['제주의 목장과 초지','소와 말을 돌보는 신을 떠올릴 수 있어요']]},
+B:{img:'baekjuddo',n:'백주또',kw:'똑 부러지는 우리 대장',src:'송당본풀이',
+ story:'송당 마을에 자리 잡고 수많은 자식 신을 낳은 제주 신들의 어머니',
+ tr:[['리더','모임에서 자연스럽게 중심이 돼요'],['당참','아닌 건 아니라고 또박또박 말해요'],['챙김','주변 사람들을 엄마처럼 살뜰히 챙겨요'],['내 길','내 길은 내가 정하고 내가 지켜요']],
+ motto:'뿌리를 내리고 모두를 돌본다',
+ places:[['송당 본향당','백주또를 모시는 마을 신당이에요'],['당오름','본향당이 자리한 송당리의 오름이에요']]},
+C:{img:'socheonguk',n:'소천국',kw:'거침없는 자유 모험가',src:'송당본풀이',
+ story:'사냥을 좋아하다 밭 가는 소까지 잡아먹어 아내 백주또와 갈라선 신',
+ tr:[['행동파','생각보다 몸이 먼저 움직여요'],['솔직','속마음이 얼굴에 다 보이고 뒤끝이 없어요'],['모험','숲과 산, 자연 속 모험을 좋아해요'],['사고뭉치','가끔 일을 저질러서 혼나기도 해요']],
+ motto:'마음 가는 대로 거침없이',
+ places:[['송당리 마을','백주또와 소천국 이야기의 무대예요'],['아부오름','송당리에 있는 둥근 분화구 오름이에요']]},
+K:{img:'gameunjang',n:'가믄장아기',kw:'내 복은 내가 만들어',src:'삼공본풀이',
+ story:'"내 복은 내가 타고났다"고 말했다가 쫓겨났지만, 스스로 복을 일군 운명의 신',
+ tr:[['당당','남 눈치 보지 않고 내 생각을 말해요'],['씩씩','어려운 일이 와도 씩씩하게 이겨 내요'],['행운','결국 스스로 행운을 만들어 내요'],['안목','좋은 사람을 한눈에 알아봐요']],
+ motto:'내 복은 내가 타고났다',
+ places:[['제주민속촌','옛 제주 사람들의 집과 살림살이를 볼 수 있어요'],['제주돌문화공원','제주 신화와 돌 문화를 함께 볼 수 있어요']]}
+};
+const PAIR={
+S:[['Y','성격','자연을 품은 큰 할망끼리 마음이 척척 통해요'],['N','성격','큰 그림을 보는 나와 눈앞의 밥이 먼저인 정수남']],
+Y:[['S','성격','자연을 품은 큰 할망끼리 마음이 척척 통해요'],['C','성격','바람처럼 떠나는 나와 한곳에서 거침없이 사는 소천국']],
+J:[['M','신화','신화 속 연인이자 부부예요, 천생연분!'],['N','신화','신화에서 크게 다투고 죽였다가 다시 살려낸 사이예요']],
+M:[['J','신화','신화 속 연인이자 부부예요, 천생연분!'],['K','성격','곱게 자란 하늘 도령과 스스로 복을 일군 가믄장아기']],
+N:[['C','성격','먹성 좋고 거침없는 둘, 같이 있으면 신나요'],['J','신화','신화에서 자청비와 크게 다툰 사이예요']],
+B:[['K','성격','당차고 독립적인 둘이라 서로를 알아봐요'],['C','신화','신화 속 부부였지만 결국 갈라섰어요']],
+C:[['N','성격','먹성 좋고 거침없는 둘, 같이 있으면 신나요'],['B','신화','신화 속 부부였지만 결국 갈라섰어요']],
+K:[['B','성격','당차고 독립적인 둘이라 서로를 알아봐요'],['M','성격','스스로 복을 일군 나와 곱게 자란 하늘 도령']]
+};
+const Q=[
+['제주 여행 첫날, 가장 먼저 하고 싶은 일은?',[['한라산 같은 큰 풍경부터 눈에 담기',{S:2}],['바닷가를 따라 발길 닿는 대로 걷기',{Y:2}],['소문난 맛집부터 찾아가기',{N:2,C:1}],['작은 마을 골목과 당나무 구경하기',{B:2}]]],
+['친구들과 여행 계획을 짤 때 나는?',[['전체 일정을 내가 이끌어서 짠다',{B:2,S:1}],['가고 싶은 곳이 있으면 끝까지 설득한다',{J:2}],['다들 정하면 조용히 맞춰 준다',{M:2}],['계획은 됐고, 그때그때 정하자!',{Y:2,C:1}]]],
+['누가 "넌 왜 그렇게 해?"라고 핀잔을 주면?',[['"내 방식은 내가 정해" 하고 그대로 한다',{K:2}],['헤헤 웃어넘기고 다른 얘기로 넘어간다',{N:2}],['차근차근 이유를 설명한다',{M:1,B:1}],['화끈하게 맞서고 금방 잊는다',{C:2}]]],
+['좋아하는 사람이 멀리 떠났다면?',[['어디든 직접 찾아간다',{J:2}],['편지를 쓰며 다시 만날 날을 기다린다',{M:2}],['내 생활을 꿋꿋이 지키며 지낸다',{B:1,K:1}],['나도 바람처럼 다른 곳으로 떠난다',{Y:2}]]],
+['가장 듣고 싶은 칭찬은?',[['"너 덕분에 다 잘 됐어"',{S:2}],['"넌 진짜 스스로 해냈구나"',{K:2}],['"너랑 있으면 배꼽 빠지게 웃겨"',{N:2}],['"넌 정말 한결같아"',{M:1,B:1}]]],
+['여행 중에 비가 쏟아진다면?',[['우비 입고 그냥 오름에 오른다',{C:2,S:1}],['비 오는 바다 냄새도 좋다',{Y:2}],['카페에서 맛있는 걸 잔뜩 먹는다',{N:2}],['계획을 다시 짜서 실내 코스로 바꾼다',{B:1,K:1}]]],
+['나에게 가장 소중한 것은?',[['사랑',{J:2,M:1}],['자유',{Y:2,C:1}],['가족과 이웃',{B:2,S:1}],['스스로 일군 행운',{K:2}]]],
+['내 여행 사진은 주로?',[['웅장한 풍경 파노라마',{S:2}],['함께 간 사람과 찍은 사진',{M:2,J:1}],['절반이 음식 사진',{N:2}],['사진보다 눈으로 담는 편',{C:2}]]],
+['친구가 고민을 털어놓으면?',[['끝까지 들어주고 따뜻하게 안아 준다',{S:2,B:1}],['해결 방법을 같이 찾아 직접 움직인다',{J:2}],['맛있는 거 먹으러 가자고 한다',{N:1,C:1}],['"네 복은 네가 만드는 거야" 하고 응원한다',{K:2}]]],
+['제주에서 딱 하나 가져갈 수 있다면?',[['한라산의 작은 돌멩이',{S:2}],['바다에서 불어오는 바람',{Y:2}],['밭에서 자란 곡식 한 줌',{J:2}],['마을 당나무의 잎사귀',{B:2}]]]
+];
+const ids=Object.keys(G);
+const app=document.getElementById('app');
+const pic=k=>`images/${G[k].img}.webp`;
+let st={step:-1,ans:[],tie:null,res:null};
+
+function score(){const s={};ids.forEach(k=>s[k]=0);st.ans.forEach((a,i)=>{const p=Q[i][1][a][1];for(const k in p)s[k]+=p[k]});return s}
+const dots=n=>`<div class="dots">${Q.map((_,i)=>`<i class="${i<n?'on':i===n?'now':''}"></i>`).join('')}</div>`;
+
+document.querySelectorAll('.wv').forEach(p=>{let d=`M-80 ${p.dataset.y}`;for(let x=-80;x<960;x+=80)d+=' q20 -9 40 0 q20 9 40 0';p.setAttribute('d',d)});
+
+function render(){
+ document.body.classList.toggle('home',st.step<0&&!st.res&&!st.tie);
+ if(st.res)return result(st.res);
+ if(st.tie){
+  app.innerHTML=`<div class="card"><div class="qn"><span>보너스 질문</span><span>거의 다 왔어요!</span></div>${dots(Q.length)}<h2>두 신이 꼭 닮았대요! 더 끌리는 말은?</h2><div class="opts">${st.tie.map(k=>`<button class="opt" data-t="${k}">"${G[k].motto}"</button>`).join('')}</div></div>`;
+  return;
+ }
+ if(st.step<0){
+  app.innerHTML=`<div class="start"><h1>나와 닮은<span>제주 신은?</span></h1><button class="go" id="go">시작하기</button></div>`;
+  return;
+ }
+ const [q,o]=Q[st.step];
+ app.innerHTML=`<div class="card"><div class="qn"><span>질문 ${st.step+1} / ${Q.length}</span></div>${dots(st.step)}<h2>${q}</h2><div class="opts">${o.map((x,i)=>`<button class="opt" data-a="${i}">${x[0]}</button>`).join('')}</div>${st.step>0?'<button class="back" id="back">← 이전 질문</button>':''}</div>`;
+}
+
+function result(k){
+ const g=G[k],[good,bad]=PAIR[k];
+ const pr=(p,c,l)=>`<div class="pair ${c}"><img src="${pic(p[0])}" alt="${G[p[0]].n} 그림"><div><p class="lab">${l}</p><b>${G[p[0]].n}<span class="tag">${p[1]}</span></b><p>${p[2]}</p></div></div>`;
+ app.innerHTML=`<div class="card res">
+ <p class="kick">나와 닮은 제주 신은…</p>
+ <h1 class="name">${g.n}</h1>
+ <span class="kw">${g.kw}</span>
+ <img class="pic" src="${pic(k)}" alt="${g.n} 그림">
+ <div class="bub">${g.story}<small>나오는 신화: ${g.src}</small></div>
+ <div class="sec"><h3>이런 성격이에요</h3><ul class="traits">${g.tr.map(t=>`<li><b>${t[0]}</b>${t[1]}</li>`).join('')}</ul></div>
+ <div class="sec"><h3>나와 잘 맞는 신, 안 맞는 신</h3><div class="pairs">${pr(good,'good','잘 맞는 신')}${pr(bad,'bad','티격태격 신')}</div></div>
+ <div class="sec"><h3>이 신을 만나러 가는 여행지</h3><div class="places">${g.places.map(p=>`<div class="place"><b>${p[0]}</b><p>${p[1]}</p></div>`).join('')}</div><p class="note">여행지는 아직 초안이에요. 가기 전에 운영 정보를 꼭 확인해 주세요.</p></div>
+ <div class="btns"><button class="main" id="copy">결과 복사하기</button><button class="sub" id="again">처음부터 다시</button></div>
+ <p class="note" id="msg" aria-live="polite"></p>
+ </div>`;
+}
+
+function finish(){
+ const s=score(),mx=Math.max(...ids.map(k=>s[k])),top=ids.filter(k=>s[k]===mx);
+ if(top.length>1){st.tie=top;render();return}
+ st.res=top[0];render();
+}
+
+app.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='go'){st.step=0}
+ else if(b.dataset.a!==undefined){st.ans[st.step]=+b.dataset.a;if(st.step<Q.length-1)st.step++;else return finish(),scrollTo(0,0)}
+ else if(b.dataset.t){st.res=b.dataset.t}
+ else if(b.id==='back'){st.step--;st.ans.length=st.step}
+ else if(b.id==='again'){st={step:-1,ans:[],tie:null,res:null}}
+ else if(b.id==='copy'){
+  const g=G[st.res],[good,bad]=PAIR[st.res],m=document.getElementById('msg');
+  const t=`나와 닮은 제주 신은 ${g.n}! (${g.kw})\n${g.story}\n잘 맞는 신: ${G[good[0]].n} / 티격태격 신: ${G[bad[0]].n}\n- 나와 닮은 제주 신 찾기`;
+  try{navigator.clipboard.writeText(t).then(()=>m.textContent='복사 완료! SNS에 붙여 넣어 보세요.',()=>m.textContent='앗, 이 화면에서는 복사가 막혀 있어요.')}catch(err){m.textContent='앗, 이 화면에서는 복사가 막혀 있어요.'}
+  return;
+ }
+ render();scrollTo(0,0);
+});
+
+window.claude?.hot?.snapshot?.(()=>st);
+const start=d=>{if(d&&typeof d.step==='number')st=Object.assign(st,d);render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

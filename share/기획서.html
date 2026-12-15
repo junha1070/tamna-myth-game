@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>신들의 섬, 탐라 서비스 기획서</title>
+<style>
+:root{--ink:#1E2A2E;--paper:#F6F3EC;--accent:#A64F17;--line:#d8d0c0;--soft:#ebe5d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.75;font-size:17px}
+header{background:var(--ink);color:#F6F3EC;padding:56px 20px 44px}
+header .in,main{max-width:860px;margin:0 auto}
+.eyebrow{color:#F0A868;font-size:14px;letter-spacing:.08em;margin:0 0 10px}
+h1{font-family:"Noto Serif KR","Batang",serif;font-size:clamp(30px,5vw,44px);line-height:1.3;margin:0 0 12px}
+header p.date{margin:0;opacity:.75;font-size:15px}
+.play{display:inline-block;margin-top:22px;background:var(--accent);color:#fff;text-decoration:none;padding:10px 20px;font-weight:700;border-radius:4px}
+.play:hover{background:#8a400f}
+main{padding:24px 20px 80px}
+h2{font-family:"Noto Serif KR","Batang",serif;font-size:24px;margin:48px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+h2 span{color:var(--accent);margin-right:8px}
+p{margin:0 0 14px}
+strong{color:var(--ink)}
+.lead{font-size:19px}
+table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:15.5px;background:#fff}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700}
+ul{margin:0 0 16px;padding-left:22px}
+li{margin:4px 0}
+.label{font-weight:700;margin:20px 0 6px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0 10px}
+.flow .box{flex:1 1 120px;background:#fff;border:1.5px solid var(--ink);border-radius:6px;padding:10px 12px;font-size:14.5px;line-height:1.5}
+.flow .box b{display:block;font-size:15.5px}
+.flow .box.hl{background:var(--accent);border-color:var(--accent);color:#fff}
+.flow .box.end{background:var(--ink);color:#F6F3EC}
+.flow .arr{align-self:center;color:var(--accent);font-weight:700}
+.loop{font-size:14.5px;color:#5a5a5a;margin:0 0 14px}
+.note{background:#fff;border-left:4px solid var(--accent);padding:12px 16px;margin:12px 0 18px}
+@media(max-width:600px){.flow .arr{display:none}.flow .box{flex-basis:45%}th,td{padding:7px 8px;font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<p class="eyebrow">제주 신화 AI 스토리 여행 게임</p>
+<h1>신들의 섬, 탐라 서비스 기획서</h1>
+<p class="date">2026-12-14</p>
+<a class="play" href="/game/">게임 해 보기 ▶</a>
+</div></header>
+<main>
+
+<h2><span>1</span>서비스 이름과 한 줄 소개</h2>
+<p class="lead"><strong>신들의 섬, 탐라</strong></p>
+<p>제주에서 신화 하나를 골라 그 이야기 속 주인공이 되고, 나의 선택으로 신화를 체험하는 3D 스토리 여행 게임이다.</p>
+
+<h2><span>2</span>대상</h2>
+<p>제주를 찾는 관광객이다. 가족, 커플, 혼자 여행하는 사람 모두를 포함한다.</p>
+
+<h2><span>3</span>문제</h2>
+<p>관광객은 제주의 장소를 사진만 찍고 지나쳐서, 그곳에 깃든 신화와 이야기를 모른 채 여행을 끝낸다.</p>
+<p>같은 장소라도 이야기를 알면 기억에 오래 남지만, 지금의 여행은 "보는 여행"에 머문다.</p>
+
+<h2><span>4</span>해결 방법과 게임 구조</h2>
+<p>신화 하나를 골라 그 이야기의 주인공이 된다. 실제 장소에 가면 그곳의 3D 신화 맵이 열리고, AI가 만든 선택지를 고르며 이야기를 진행한다.</p>
+<div class="flow" role="img" aria-label="게임 흐름: 신화 선택, 장소 도착, 3D 신화 맵, 장면과 선택지, 선택 반영, 마지막 장이면 원작 엔딩, 아니면 다음 장소로">
+ <div class="box"><b>신화 선택</b>다섯 신화 중 하나</div><span class="arr">→</span>
+ <div class="box"><b>장소 도착</b>GPS 위치 인증</div><span class="arr">→</span>
+ <div class="box"><b>3D 신화 맵</b>그 장소의 신화 세계</div><span class="arr">→</span>
+ <div class="box hl"><b>장면과 선택지</b>AI가 선택지 생성</div><span class="arr">→</span>
+ <div class="box"><b>선택 반영</b>장 끝나면 원작 해설</div><span class="arr">→</span>
+ <div class="box end"><b>원작 엔딩</b>나만의 기록 완성</div>
+</div>
+<p class="loop">↺ 마지막 장이 아니면 다음 장소로 이동해 「장소 도착」부터 다시 진행한다.</p>
+<p>장소를 옮길 때마다 원작의 다음 장이 열린다. 선택에 따라 장면과 신의 반응은 달라지지만, 마지막에는 원작 엔딩에 닿는다.</p>
+
+<h2><span>5</span>활용할 제주 이야기</h2>
+<p>1만 8천 신이 사는 제주를 하나의 세계관으로 묶은 옴니버스 구조다. 플레이어는 시작할 때 아래 신화 중 하나를 고른다.</p>
+<table>
+<thead><tr><th>신화</th><th>줄거리</th><th>연결 장소</th></tr></thead>
+<tbody>
+<tr><td>설문대할망</td><td>한라산과 오름을 만든 거인 여신</td><td>어리목, 물장오리, 오백장군</td></tr>
+<tr><td>자청비 (세경본풀이)</td><td>사랑과 모험 끝에 농경신이 된 여신</td><td>제주 농촌 마을, 밭</td></tr>
+<tr><td>삼성신화</td><td>땅에서 솟은 고·양·부 세 신인이 탐라국을 세움</td><td>삼성혈, 혼인지</td></tr>
+<tr><td>영등할망</td><td>바람의 여신, 바다와 해녀를 지킴</td><td>칠머리당, 해안 마을</td></tr>
+<tr><td>백주또 (송당본풀이)</td><td>제주 당신(堂神)의 어머니 신</td><td>송당 본향당</td></tr>
+</tbody>
+</table>
+<p>함께 쓰는 소재: 오름, 해녀, 당(堂)과 굿, 제주어, 제주 음식.</p>
+
+<h2><span>6</span>하고 싶은 기능 전체</h2>
+<p class="label">핵심 기능 (확정)</p>
+<ul>
+<li>시작할 때 신화 하나 선택하기</li>
+<li>GPS 위치 인증으로 해당 장소의 3D 신화 맵 열기</li>
+<li>AI가 만든 선택지로 진행하는 스토리 (원작 줄거리 고정)</li>
+<li>장이 끝날 때마다 "원작 신화에서는 이렇게 전해져요" 해설 카드와 출처</li>
+</ul>
+<p class="label">확장 기능 (후보)</p>
+<ul>
+<li>신과의 인연도와 운명 수치 누적</li>
+<li>내 선택 기록 타임라인 "내가 걸어온 길"</li>
+<li>다른 관광객들의 선택 통계</li>
+<li>1만 8천 신 도감과 신 카드 수집</li>
+<li>실시간 날씨와 시간대에 따라 달라지는 장면과 선택지</li>
+<li>축제 연계 한정 스토리 (탐라국 입춘굿, 영등굿)</li>
+<li>신의 목소리 음성 대사, 제주어 모드</li>
+<li>엔딩 후 나만의 본풀이 그림책과 영상</li>
+<li>제휴 상점과 식당 방문 보상</li>
+<li>다국어 지원 (외국인 관광객)</li>
+</ul>
+
+<h2><span>7</span>Agent가 스스로 판단하는 일</h2>
+<p><strong>선택지 생성 AI</strong>가 이 서비스의 핵심이다. 정해진 대본 대신, AI가 상황을 읽고 장면마다 새 선택지를 만든다. 그래서 같은 신화라도 플레이어마다 다른 이야기가 된다.</p>
+<p>AI가 종합해서 판단하는 정보는 다섯 가지다.</p>
+<table>
+<thead><tr><th>판단 재료</th><th>선택지에 주는 영향</th></tr></thead>
+<tbody>
+<tr><td>지금까지 고른 선택 기록</td><td>앞의 선택과 이어지는 선택지를 만든다</td></tr>
+<tr><td>현재 위치</td><td>열린 3D 맵 장소에 맞는 장면을 고른다</td></tr>
+<tr><td>실시간 날씨</td><td>비, 바람, 맑음에 어울리는 선택지를 만든다</td></tr>
+<tr><td>시간대</td><td>새벽, 낮, 밤에 따라 분위기와 사건이 달라진다</td></tr>
+<tr><td>원작 줄거리와 등장 신 정보</td><td>원작을 벗어나지 않게 잡아 주는 기준이 된다</td></tr>
+</tbody>
+</table>
+<p class="note"><strong>원칙: 원작 충실형.</strong> 큰 줄거리와 결말은 원작을 따른다. AI는 원작 줄거리를 벗어나는 선택지를 만들지 않고, 장면 안의 선택지와 신의 반응만 바꾼다.</p>
+
+<h2><span>8</span>데이터와 도구</h2>
+<p>필수 도구는 지도 API와 GPS다. 앞에서 정한 기능을 돌리려면 신화 원전 자료와 AI 언어 모델도 함께 필요하다.</p>
+<table>
+<thead><tr><th>구분</th><th>데이터·도구</th><th>쓰임</th></tr></thead>
+<tbody>
+<tr><td>필수</td><td>지도 API (카카오맵 또는 네이버 지도) + GPS</td><td>위치 인증, 3D 맵 열기, 신화 장소 표시</td></tr>
+<tr><td>함께 필요</td><td>제주 신화 원전 자료 (본풀이 채록본, 한국민족문화대백과, 제주학연구센터)</td><td>원작 충실형 AI의 기준 데이터</td></tr>
+<tr><td>함께 필요</td><td>AI 언어 모델</td><td>선택지와 대사 생성</td></tr>
+<tr><td>후보</td><td>기상청 날씨 API</td><td>날씨에 따른 장면과 선택지</td></tr>
+<tr><td>후보</td><td>관광 공공데이터 (비짓제주, 공공데이터포털)</td><td>장소, 당, 오름 정보</td></tr>
+<tr><td>후보</td><td>3D 제작 도구 (Unity 또는 Unreal) + 제주 지형 데이터</td><td>3D 신화 맵</td></tr>
+<tr><td>후보</td><td>음성 합성, 이미지 생성</td><td>신의 목소리, 장면 그림, 그림책</td></tr>
+<tr><td>후보</td><td>축제와 행사 일정</td><td>축제 한정 스토리</td></tr>
+</tbody>
+</table>
+
+<h2><span>9</span>화면 구성</h2>
+<p>화면은 일곱 개이고, 4~6번은 장마다 반복된다.</p>
+<table>
+<thead><tr><th>순서</th><th>화면</th><th>보여 주는 것</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>시작 화면</td><td>"신들의 섬, 탐라" 로고, 바람 소리, 시작 버튼</td></tr>
+<tr><td>2</td><td>신화 선택</td><td>설문대할망, 자청비, 삼성신화, 영등할망, 백주또 표지 카드</td></tr>
+<tr><td>3</td><td>제주 지도</td><td>실제 지도 위에서 빛나는 이번 신화의 장소들, GPS로 표시한 내 위치</td></tr>
+<tr><td>4</td><td>3D 신화 맵</td><td>장소에 도착하면 열리는 신화 속 3D 세계</td></tr>
+<tr><td>5</td><td>스토리 화면</td><td>신의 대사, 그 아래 AI가 만든 선택지 카드 2~3개</td></tr>
+<tr><td>6</td><td>원작 해설</td><td>장이 끝날 때 "원작 신화에서는 이렇게 전해져요" 카드</td></tr>
+<tr><td>7</td><td>엔딩과 도감</td><td>완성한 신화, 모은 신 카드, 내 선택 기록</td></tr>
+</tbody>
+</table>
+
+<h2><span>10</span>기대 효과</h2>
+<ul>
+<li><strong>관광객</strong>: 장소에 담긴 이야기를 직접 겪으며 알게 되어, "보는 여행"이 "겪는 여행"으로 바뀐다.</li>
+<li><strong>문화</strong>: 원작 충실형이라 제주 신화가 왜곡 없이 전해지고, 잊혀 가는 본풀이가 새 세대에게 알려진다.</li>
+<li><strong>지역</strong>: 신화 장소를 따라 덜 알려진 마을과 당으로 관광객이 흩어지고, 주변 상권에 도움이 된다.</li>
+</ul>
+</main>
+</body>
+</html>
