@@ -17,6 +17,9 @@ h1 { font-size: 16px; margin: 0 0 2px; color: #d9730d; }
 .drop.over { background: #fff1de; }
 .drop input { display: none; }
 
+button.link { background: #fff; color: #1f8a8a; border: 1px solid #1f8a8a; margin: 0 0 8px; }
+.drop small { color: #888; }
+.ver { margin-top: 6px; text-align: right; font-size: 11px; color: #999; }
 .meta { margin: 10px 0 4px; }
 #pvList {
   margin: 4px 0 8px; padding: 6px 8px 6px 26px; max-height: 130px; overflow: auto;

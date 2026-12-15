@@ -27,9 +27,19 @@
 
   // ---------- 파일 읽기와 미리보기 ----------
   function parseNow() {
-    if (!state.markdown) return;
+    if (!state.markdown) return;   // 엑셀은 이미 읽어 둔 state.data 를 그대로 쓴다
     state.data = SurveyParser.parse(state.markdown, { requiredText: $('optTextReq').checked });
     renderPreview();
+  }
+
+  function showError(msg) {
+    state.data = null;
+    $('preview').hidden = true;
+    var box = $('result');
+    box.hidden = false;
+    box.className = '';
+    box.textContent = msg;
+    refreshStart();
   }
 
   function renderPreview() {
@@ -56,17 +66,48 @@
 
   function readFile(file) {
     if (!file) return;
+    $('dropText').textContent = file.name;
+    $('result').hidden = true;
+    $('progress').hidden = true;
     var reader = new FileReader();
-    reader.onload = function () {
-      state.markdown = String(reader.result || '');
-      $('dropText').textContent = file.name;
-      $('result').hidden = true;
-      $('progress').hidden = true;
-      parseNow();
-    };
-    reader.onerror = function () { $('dropText').textContent = '파일을 읽지 못했습니다.'; };
-    reader.readAsText(file, 'utf-8');
+    reader.onerror = function () { showError('파일을 읽지 못했습니다.'); };
+
+    if (/\.xlsx$/i.test(file.name)) {
+      $('optTextReqWrap').hidden = true;      // 엑셀은 "필수" 열로 정하므로 이 옵션이 필요 없다
+      reader.onload = function () {
+        state.markdown = '';
+        SurveyXlsx.toSurvey(reader.result).then(function (d) {
+          state.data = d;
+          renderPreview();
+        }).catch(function (e) {
+          showError('엑셀을 읽지 못했습니다: ' + e.message + ' (엑셀 양식을 내려받아 그 파일에 작성했는지 확인하세요)');
+        });
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      $('optTextReqWrap').hidden = false;
+      reader.onload = function () {
+        state.markdown = String(reader.result || '');
+        parseNow();
+      };
+      reader.readAsText(file, 'utf-8');
+    }
   }
+
+  // ---------- 엑셀 양식 내려받기 ----------
+  $('tpl').addEventListener('click', function () {
+    var url = URL.createObjectURL(SurveyXlsx.buildTemplate());
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '설문지_양식.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  });
+
+  // 버전 표시 (manifest.json 의 version)
+  try { $('ver').textContent = '버전 ' + chrome.runtime.getManifest().version; } catch (e) { /* 확장 프로그램 밖에서 열었을 때 */ }
 
   $('file').addEventListener('change', function (e) { readFile(e.target.files[0]); });
   $('optTextReq').addEventListener('change', parseNow);
