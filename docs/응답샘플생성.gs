@@ -12,7 +12,7 @@
  * 참고: 폼이 "응답 받는 중"(게시됨) 상태여야 제출됩니다.
  */
 
-var FORM_ID = '';            // 폼에 연결된 스크립트(⋮ → Apps Script)로 열었다면 비워 두세요.
+var FORM_ID = '';            // 폼에 연결된 스크립트(⋮ → Apps Script)면 비워 두고, 독립 프로젝트면 폼 주소의 /d/ 와 /edit 사이 ID를 넣으세요.
 var RESPONSE_COUNT = 50;
 var SEED = 20261215;         // 같은 숫자면 같은 응답이 나옵니다. 바꾸면 다른 응답이 만들어집니다.
 var PROP_KEY = 'SEEDED_RESPONSE_IDS';
@@ -169,8 +169,12 @@ function seedResponses() {
     var fr = form.createResponse();
     for (var q = 1; q <= 9; q++) {
       var it = items[q], v = r['Q' + q];
-      if (Array.isArray(v)) fr.withItemResponse(it.asCheckboxItem().createResponse(v));
-      else fr.withItemResponse(it.asMultipleChoiceItem().createResponse(v));
+      // 폼 문항이 체크박스인지 객관식인지에 맞춰 제출 (객관식이면 첫 번째 값만)
+      if (String(it.getType()) === 'CHECKBOX') {
+        fr.withItemResponse(it.asCheckboxItem().createResponse(Array.isArray(v) ? v : [v]));
+      } else {
+        fr.withItemResponse(it.asMultipleChoiceItem().createResponse(Array.isArray(v) ? v[0] : v));
+      }
     }
     if (r.Q10) fr.withItemResponse(items[10].asParagraphTextItem().createResponse(r.Q10));
     var submitted = fr.submit();
