@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>구글 폼 자동 입력기</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>설문지.md → 구글 폼</h1>
+  <p class="sub">열려 있는 구글 폼 <b>편집 화면</b>에 질문을 자동으로 채웁니다.</p>
+
+  <div id="tabStatus" class="status"></div>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+    <span id="dropText">설문지.md 파일 선택 (또는 끌어다 놓기)</span>
+  </label>
+
+  <div id="preview" hidden>
+    <div class="meta"><b id="pvTitle"></b></div>
+    <div class="meta" id="pvCount"></div>
+    <ul id="pvList"></ul>
+    <div id="pvWarn" class="warn" hidden></div>
+
+    <label class="opt"><input type="checkbox" id="optHeader" checked> 폼 제목·설명도 입력하기</label>
+    <label class="opt"><input type="checkbox" id="optTextReq"> 주관식 질문도 필수로 하기</label>
+
+    <button id="start" class="primary">폼에 입력 시작</button>
+    <button id="cancel" class="secondary" hidden>중지</button>
+  </div>
+
+  <div id="progress" hidden>
+    <div class="bar"><div id="barFill"></div></div>
+    <div id="progText"></div>
+  </div>
+
+  <div id="result" hidden></div>
+
+  <p class="note">입력하는 동안 폼 탭을 닫거나 다른 곳을 누르지 마세요. 끝난 뒤 폼에서 내용을 한 번 훑어보세요.</p>
+
+  <script src="parser.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

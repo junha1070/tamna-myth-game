@@ -1,0 +1,45 @@
+* { box-sizing: border-box; }
+body {
+  width: 360px; margin: 0; padding: 16px;
+  font: 13px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  color: #2b2f33; background: #fff8ec;
+}
+h1 { font-size: 16px; margin: 0 0 2px; color: #d9730d; }
+.sub { margin: 0 0 10px; color: #555; }
+.status { padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; font-size: 12px; }
+.status.ok { background: #e3f4ee; color: #17614f; }
+.status.bad { background: #fde8e4; color: #9b2c1c; }
+
+.drop {
+  display: block; border: 2px dashed #f28c28; border-radius: 12px;
+  padding: 16px 10px; text-align: center; cursor: pointer; background: #fff;
+}
+.drop.over { background: #fff1de; }
+.drop input { display: none; }
+
+.meta { margin: 10px 0 4px; }
+#pvList {
+  margin: 4px 0 8px; padding: 6px 8px 6px 26px; max-height: 130px; overflow: auto;
+  background: #fff; border-radius: 8px; border: 1px solid #f0e2cc; font-size: 12px;
+}
+#pvList li { margin: 2px 0; }
+#pvList .tag { color: #1f8a8a; font-size: 11px; margin-left: 4px; }
+.warn { background: #fff4cc; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 12px; }
+.opt { display: block; margin: 3px 0; }
+
+button {
+  width: 100%; margin-top: 8px; padding: 10px; border: 0; border-radius: 10px;
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+button.primary { background: #f28c28; color: #fff; }
+button.primary:disabled { background: #ddc7a8; cursor: not-allowed; }
+button.secondary { background: #2b2f33; color: #fff; }
+
+.bar { height: 8px; background: #f0e2cc; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+#barFill { height: 100%; width: 0; background: #1f8a8a; transition: width .2s; }
+#progText { margin-top: 6px; font-size: 12px; color: #555; }
+
+#result { margin-top: 10px; padding: 10px; border-radius: 10px; background: #fff; border: 1px solid #f0e2cc; }
+#result.ok { border-color: #1f8a8a; }
+#result ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: #9b2c1c; }
+.note { margin: 12px 0 0; font-size: 11px; color: #777; }
