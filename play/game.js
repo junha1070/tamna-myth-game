@@ -55,7 +55,7 @@ const DB = {
 };
 
 /* ================= 화면 전환 ================= */
-let cur = 'main';
+let cur = 'main', mapBgm = 'bgm_title';
 function go(name) {
   if (cur === 'travel' && name !== 'travel') Travel.stop();
   cur = name;
@@ -64,6 +64,7 @@ function go(name) {
   if (name === 'nick') openNick();
   if (name === 'cards') renderCards();
   if (name === 'travel') Travel.start();
+  Bgm.play({ main: 'bgm_title', hero: 'bgm_title', nick: 'bgm_title', cards: 'bgm_title', map: mapBgm, ending: 'bgm_ending', travel: 'bgm_travel', records: 'bgm_travel' }[name] || 'bgm_story');
   if (name === 'records') Records.open();
 }
 document.addEventListener('click', e => {
@@ -165,7 +166,7 @@ const Game = (() => {
     place(godEl, G.map.god);
     pos = { ...G.map.start }; place(meEl, pos); target = null; trail = [];
     $('#progress').hidden = true; $('#dialog').hidden = true; talkBtn.hidden = true;
-    setTodo(`${eulReul(G.name)} 찾아가 보자`);
+    setTodo(`${eulReul(G.name)} 찾아가 보자`); mapBgm = 'bgm_' + G.id;
     godEl.classList.add('wait');
     go('map');
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
@@ -342,16 +343,16 @@ const Game = (() => {
     if (busy) return;
     busy = true; target = null; $('#target').hidden = true; talkBtn.hidden = true;
     me.facing = pos.x > G.map.god.x ? -1 : 1;
-    if (stage === 'meet') { god.look('pointer', headOf(meEl)); await say(G.talk1); startTask(1); }
+    if (stage === 'meet') { god.look('pointer', headOf(meEl)); await say(G.talk1, 'talk1'); startTask(1); }
     else if (stage === 't1' || stage === 't2') { await say([`아직 ${task.unit}${hasBatchim(task.unit) ? '이' : '가'} 모자라는구나. (${progressText()})`]); }
     else if (stage === 't1done') {
       await deliver();
-      await say(G.done1); $('#progress').hidden = true; $('#itemLayer').innerHTML = ''; clearFollowers();
+      await say(G.done1, 'done1'); $('#progress').hidden = true; $('#itemLayer').innerHTML = ''; clearFollowers();
       await playCut(CUTS[G.id].anim1); go('map');
-      await say(G.talk2); startTask(2);
+      await say(G.talk2, 'talk2'); startTask(2);
     } else if (stage === 't2done') {
       await deliver();
-      await say(G.done2); $('#progress').hidden = true; $('#itemLayer').innerHTML = ''; clearFollowers();
+      await say(G.done2, 'done2'); $('#progress').hidden = true; $('#itemLayer').innerHTML = ''; clearFollowers();
       await playCut(CUTS[G.id].anim2);
       await playCut(CUTS[G.id].final);
       stage = 'end'; busy = false; Ending.show(G); return;
@@ -364,22 +365,26 @@ const Game = (() => {
   }
 
   /* 대화창: 한 글자씩, 탭하면 전부 표시, 다시 탭하면 다음. 신의 얼굴은 살아 움직이고 말할 때 입이 움직인다. */
-  function say(lines) {
+  function say(lines, vkey) {
     const box = $('#dialog'), txt = $('.d-text', box);
     const face = putRig($('.d-face', box), PORTRAIT[G.id] || G.id, { bust: true, cls: 'fill' });
     face.look('pointer', headOf(meEl));
     $('.d-name', box).textContent = G.name; box.hidden = false; box.focus();
     return new Promise(res => {
-      let li = 0, ci = 0, full = '', timer = 0;
+      let li = 0, ci = 0, full = '', timer = 0, voice = null;
+      // 말하는 몸짓은 글자가 다 나오고 목소리도 끝날 때까지
+      const quiet = () => { if (ci >= full.length && (!voice || voice.ended || voice.paused)) { face.talking = false; god.talking = false; } };
       const show = () => {
         full = fill(lines[li]); ci = 0; txt.textContent = '';
         clearInterval(timer); face.talking = true; god.talking = true;
-        timer = setInterval(() => { ci++; txt.textContent = full.slice(0, ci); if (ci >= full.length) { clearInterval(timer); face.talking = false; god.talking = false; } }, 34);
+        voice = vkey ? Voice.play(`${G.id}_${vkey}_${li}`) : null;
+        if (voice) { voice.addEventListener('ended', quiet); voice.addEventListener('error', () => { voice = null; quiet(); }); }
+        timer = setInterval(() => { ci++; txt.textContent = full.slice(0, ci); if (ci >= full.length) { clearInterval(timer); quiet(); } }, 34);
       };
       const next = () => {
-        if (ci < full.length) { clearInterval(timer); ci = full.length; txt.textContent = full; face.talking = false; god.talking = false; return; }
-        Snd.tap(); li++;
-        if (li >= lines.length) { box.hidden = true; face.destroy(); box.removeEventListener('click', next); box.removeEventListener('keydown', key); res(); }
+        if (ci < full.length) { clearInterval(timer); ci = full.length; txt.textContent = full; quiet(); return; }
+        Snd.tap(); li++; Voice.stop(); voice = null;
+        if (li >= lines.length) { face.talking = false; god.talking = false; box.hidden = true; face.destroy(); box.removeEventListener('click', next); box.removeEventListener('keydown', key); res(); }
         else show();
       };
       const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } };
@@ -392,7 +397,7 @@ const Game = (() => {
     modal(`<h3>메인으로 나갈까요?</h3><p>지금 하던 이야기는 저장되지 않아요. 다음에 신 카드를 고르면 처음부터 시작해요.</p>
       <div class="row"><button class="btn" data-a="no">계속하기</button><button class="btn primary" data-a="yes">메인으로</button></div>`, r => {
       r.querySelector('[data-a=no]').onclick = closeModal;
-      r.querySelector('[data-a=yes]').onclick = () => { closeModal(); busy = false; $('#dialog').hidden = true; clearFollowers(); go('main'); };
+      r.querySelector('[data-a=yes]').onclick = () => { closeModal(); busy = false; Voice.stop(); $('#dialog').hidden = true; clearFollowers(); go('main'); };
     });
   });
 
@@ -404,7 +409,7 @@ const Ending = (() => {
   let blob = null, url = '', G = null, run = 0;
   const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-  const pairSrc = god => `images/pair-${heroKey()}-${god.id}.webp`;
+  const pairSrc = god => `${ASSET}pair/pair_${heroKey()}_${god.id}.webp`;
 
   /* 사진 한 장: 신과 주인공이 브이 하는 그림 + 닉네임, 신 이름, 날짜, 제목 */
   async function make(god) {
@@ -415,10 +420,10 @@ const Ending = (() => {
     g.fillText('신들의 섬, 탐라', 540, 92);
     try {
       const im = await loadImg(pairSrc(god));
-      // 그림 아래쪽에 들어 있는 글자 줄은 잘라 내고 쓴다
-      const sh = im.height * .88;
-      g.save(); rr(g, 60, 130, 960, 960 * sh / im.width, 24); g.clip();
-      g.drawImage(im, 0, 0, im.width, sh, 60, 130, 960, 960 * sh / im.width); g.restore();
+      // 정사각 그림을 사진 칸(960×845)에 꽉 차게, 가운데를 기준으로 자른다
+      const k = Math.max(960 / im.width, 845 / im.height), sw = 960 / k, sh = 845 / k;
+      g.save(); rr(g, 60, 130, 960, 845, 24); g.clip();
+      g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, 60, 130, 960, 845); g.restore();
     } catch (e) { g.fillStyle = '#ddd'; rr(g, 60, 130, 960, 845, 24); g.fill(); }
     g.lineWidth = 8; g.strokeStyle = god.color; rr(g, 60, 130, 960, 845, 24); g.stroke();
     g.fillStyle = '#2a2418'; g.font = '800 64px "Malgun Gothic", sans-serif';
@@ -666,6 +671,15 @@ const Records = (() => {
   }
   return { open };
 })();
+
+
+/* ================= 소리 켜고 끄기 ================= */
+function syncSound() {
+  ['#btnSound', '#btnSoundMap'].forEach(s => { const b = $(s); if (b) { b.textContent = Bgm.on ? '소리 켬' : '소리 끔'; b.setAttribute('aria-pressed', String(Bgm.on)); } });
+}
+['#btnSound', '#btnSoundMap'].forEach(s => $(s).addEventListener('click', e => { e.stopPropagation(); Bgm.toggle(); syncSound(); }));
+syncSound();
+Bgm.play('bgm_title');
 
 go('main');
 })();

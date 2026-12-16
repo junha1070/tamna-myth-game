@@ -13,13 +13,10 @@
   <!-- 1. 메인 -->
   <section class="screen main" id="s-main">
     <div class="main-sky" aria-hidden="true">
-      <div class="cloud c1"></div><div class="cloud c2"></div>
-      <svg class="main-isle" viewBox="0 0 400 200">
-        <path d="M20,150 C10,110 60,80 120,70 C180,60 250,58 310,72 C360,84 392,112 384,140 C376,168 320,180 250,184 C170,188 90,186 50,176 C30,170 24,162 20,150 Z" fill="#2c4636"/>
-        <path d="M168,92 L196,56 Q204,48 212,56 L240,92 Z" fill="#3f6450"/>
-        <path d="M196,56 Q204,48 212,56 L206,63 Q204,60 202,63 Z" fill="#e6eee6"/>
-      </svg>
+      <img class="main-art" src="assets/bg/bg_title.webp" alt="">
+      <i class="pcloud" style="top:9%;--s:1;--dl:-12s;--d:70s"></i><i class="pcloud" style="top:20%;--s:.7;--dl:-40s;--d:90s"></i>
     </div>
+    <button class="btn sound" type="button" id="btnSound" aria-label="소리 켜고 끄기">소리 켬</button>
     <div class="main-body">
       <p class="eyebrow">제주 신화 여행 게임</p>
       <h1 class="logo">신들의 섬,<br><em>탐라</em></h1>
@@ -70,6 +67,7 @@
     <header class="map-top">
       <button class="btn back" type="button" id="btnMapQuit">← 메인으로</button>
       <p class="todo" id="todo" aria-live="polite"></p>
+      <button class="btn back sound-m" type="button" id="btnSoundMap" aria-label="소리 켜고 끄기">소리 켬</button>
     </header>
     <div class="map" id="map">
       <div class="bg-layer" id="bgLayer" aria-hidden="true"></div>
@@ -144,10 +142,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
-<script src="js/characters.js"></script>
-<script src="js/rig.js"></script>
-<script src="js/scenes.js"></script>
-<script src="js/cutscenes.js"></script>
+<script src="js/paper.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

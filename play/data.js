@@ -2,18 +2,18 @@
    큰 줄거리와 결말은 제주 본풀이·설화 전승을 따른다. 전승마다 세부 내용은 조금씩 다르다.
    {닉}은 닉네임이다. {닉}{가} {닉}{와} {닉아}처럼 쓰면 받침에 맞는 조사로 바뀐다.
    맵 좌표(x, y)는 맵 안의 비율(0~100)이다.
-   과업 배경은 bg1(과업 1)·bg2(과업 2), 물건 그림은 js/scenes.js의 ICON 이름이다.
-   이야기 애니메이션은 js/cutscenes.js에 있다. */
+   과업 배경은 bg1(과업 1)·bg2(과업 2), 물건 그림은 assets/ic의 파일 이름이다 (js/paper.js의 Art.ICON).
+   이야기 장면은 js/paper.js의 CUTS에 있다. */
 
 const PLAYERS = {
-  boy: { label: '남자 주인공', img: 'images/player-boy.webp' },
-  girl: { label: '여자 주인공', img: 'images/player-girl.webp' }
+  boy: { label: '남자 주인공', img: 'assets/sp/boy.webp' },
+  girl: { label: '여자 주인공', img: 'assets/sp/girl.webp' }
 };
 
 const GODS = [
   {
     id: 'seolmundae', name: '설문대할망', intro: '한라산과 오름을 만든 거인 여신',
-    img: 'images/seolmundae.webp', color: '#c99a5b', scene: 'island', bg1: 'jejuField', bg2: 'jejuCoast',
+    img: 'assets/sp/seolmundae.webp', color: '#c99a5b', scene: 'island', bg1: 'jejuField', bg2: 'jejuCoast',
     map: {
       start: { x: 50, y: 86 }, god: { x: 50, y: 40 },
     },
@@ -47,7 +47,7 @@ const GODS = [
 
   {
     id: 'jacheongbi', name: '자청비', intro: '사랑과 모험 끝에 농경신이 된 여신',
-    img: 'images/jacheongbi.webp', color: '#5f8fc0', scene: 'garden', bg1: 'garden', bg2: 'farm',
+    img: 'assets/sp/jacheongbi.webp', color: '#5f8fc0', scene: 'garden', bg1: 'garden', bg2: 'farm',
     map: {
       start: { x: 50, y: 88 }, god: { x: 50, y: 34 },
     },
@@ -77,7 +77,7 @@ const GODS = [
 
   {
     id: 'samsin', name: '삼성신화', intro: '땅에서 솟아 탐라국을 세운 세 신인',
-    img: 'images/samsin.webp', color: '#7d9a6a', scene: 'shore', bg1: 'honinji', bg2: 'samsaseok',
+    img: 'assets/sp/samsin.webp', color: '#7d9a6a', scene: 'shore', bg1: 'honinji', bg2: 'samsaseok',
     map: {
       start: { x: 50, y: 88 }, god: { x: 50, y: 40 },
     },
@@ -108,7 +108,7 @@ const GODS = [
 
   {
     id: 'yeongdeung', name: '영등할망', intro: '바다와 해녀를 지키는 바람의 여신',
-    img: 'images/yeongdeung.webp', color: '#4f9aa6', scene: 'coast', bg1: 'haenyeo', bg2: 'chilmeori',
+    img: 'assets/sp/yeongdeung.webp', color: '#4f9aa6', scene: 'coast', bg1: 'haenyeo', bg2: 'chilmeori',
     map: {
       start: { x: 50, y: 88 }, god: { x: 50, y: 42 },
     },
@@ -140,7 +140,7 @@ const GODS = [
 
   {
     id: 'baekjudo', name: '백주또', intro: '제주 마을 당신(堂神)들의 어머니 신',
-    img: 'images/baekjudo.webp', color: '#9a5a7a', scene: 'village', bg1: 'songdang', bg2: 'shrines',
+    img: 'assets/sp/baekjudo.webp', color: '#9a5a7a', scene: 'village', bg1: 'songdang', bg2: 'shrines',
     map: {
       start: { x: 50, y: 88 }, god: { x: 50, y: 46 },
     },
