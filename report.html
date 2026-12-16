@@ -64,6 +64,17 @@
   .theme .fill { height: 100%; background: var(--tang); border-radius: 6px; }
   .theme ul { margin: 0; padding-left: 18px; font-size: 14px; color: #44484c; }
   .theme li small { color: var(--muted); }
+  /* 핵심 인사이트 */
+  .insights h2 { font-size: 22px; margin: 28px 0 4px; }
+  .insights .lead { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .ins { display: flex; gap: 14px; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--tang);
+    border-radius: 14px; padding: 16px 18px; margin: 12px 0; }
+  .ins .badge { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--tang); color: #fff; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; }
+  .ins h3 { margin: 2px 0 8px; font-size: 17px; line-height: 1.4; }
+  .ins .row { margin: 5px 0; font-size: 15px; }
+  .ins .row b { display: inline-block; min-width: 3.2em; color: var(--sea); }
+  .ins .row.act { background: #f1f8f7; border-radius: 8px; padding: 7px 10px; }
   footer { max-width: 920px; margin: 24px auto 40px; padding: 0 20px; color: var(--muted); font-size: 13px; }
   @media (max-width: 560px) { .hbar { grid-template-columns: 1fr; gap: 3px; } .hbar .lab { margin-top: 6px; } header h1 { font-size: 23px; } }
   @media print { header { background: #1f8a8a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } section.q { break-inside: avoid; } }
@@ -78,6 +89,7 @@
 
 <main class="wrap">
   <div class="cards" id="kpis"></div>
+  <div class="insights" id="insights"></div>
   <div id="sections"></div>
 </main>
 <footer>
@@ -315,6 +327,37 @@ function build() {
     [N + '명', '총 응답자 (가상 시험 응답)'], [P(pos5) + '%', '이 게임을 해 보고 싶다 (Q5)'],
     [P(pos4) + '%', '유래·이야기를 알면 기억에 남는다 (Q4)'], [P(pick8) + '%', '선택에 따라 달라지는 이야기 선호 (Q8)']
   ].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+
+  /* ---------- 핵심 인사이트 5가지 (근거 숫자는 집계값에서 자동 계산) ---------- */
+  const fam = sum(t[1], [2, 3]);
+  const low3 = sum(t[3], [0, 1]), hi3 = t[3][3].n;
+  const a8 = t[8][1].n, b8 = t[8][2].n, c8 = t[8][0].n;
+  const s7 = t[7][2].n, f7 = t[7][1].n, pos7 = s7 + f7;
+  const gp = name => (grp.find(x => x.name === name) || { pct: 0 }).pct;
+  const env = g10.themes.find(x => x.name.startsWith('사용 환경')) || { n: 0 };
+  const kw = w => col(10).filter(x => x.includes(w)).length;
+  const topF = sortedDesc(t[9])[0];
+  const INS = [
+    { t: '신화를 잘 모르는 “입문자”가 대부분이다',
+      ev: `Q3에서 「전혀 모른다」·「이름만 들어 봤다」가 ${low3}명(${P(low3)}%), 3개 이상 아는 사람은 ${hi3}명(${P(hi3)}%)뿐. 그런데도 Q4에서 ${P(pos4)}%는 이야기를 알면 여행이 더 기억에 남는다고 답함.`,
+      act: '첫 화면에 신화 한 줄 소개 카드를 두고, 장면마다 짧은(30초 안팎) 해설을 붙여 입문자도 따라오게 하기.' },
+    { t: '선택은 주되, 큰 줄거리는 원작대로 지키는 “절충형 스토리”가 맞다',
+      ev: `Q8에서 「선택에 따라 결말이 달라짐」 ${a8}명(${P(a8)}%) + 「큰 줄거리는 원작대로, 장면 속 선택만 달라짐」 ${b8}명(${P(b8)}%) = ${a8 + b8}명(${P(a8 + b8)}%). 원작 결말만 따라가길 원한 응답은 ${c8}명(${P(c8)}%).`,
+      act: '결말 뼈대는 원작으로 고정하고, 장면 안의 대사·행동 선택에서만 분기하도록 스토리를 설계하기.' },
+    { t: '“과업”은 넣되 가볍고 짧아야 한다',
+      ev: `Q7에서 과업을 긍정적으로 본 응답이 ${pos7}명(${P(pos7)}%)이고 그중 「간단하고 짧았으면」이 ${s7}명(${P(s7)}%)으로 최다. 반면 「과업 없이」 ${t[7][0].n}명(${P(t[7][0].n)}%), 「잘 모르겠다」 ${t[7][3].n}명(${P(t[7][3].n)}%).`,
+      act: '과업을 장마다 1~2분짜리 미니 과업으로 만들고, 건너뛰기를 선택할 수 있게 하기.' },
+    { t: '혼자·커플·친구가 핵심 이용층, 가족 여행은 따로 설계해야 한다',
+      ev: `Q1에서 혼자·연인·친구 등 소규모 동행이 ${N - fam}명(${P(N - fam)}%). Q5 “해 보고 싶다” 이상은 혼자 ${gp('혼자')}%·연인·부부 ${gp('연인·부부')}%인 반면 가족(성인 위주) ${gp('가족(성인 위주)')}%·가족(아이 동반) ${gp('가족(아이 동반)')}%. (동행별 표본이 작아 참고용)`,
+      act: '초기 버전은 혼자·커플·친구용 코스를 중심으로 만들고, 가족용은 쉬운 말·짧은 길이의 별도 모드로 검토하기.' },
+    { t: '걱정은 기능보다 “사용 환경”(배터리·화면 몰입)에서 나온다',
+      ev: `Q10에서 사용 환경 걱정이 ${env.n}명(작성자의 ${g10.answered ? Math.round(env.n / g10.answered * 100) : 0}%) — 배터리 ${kw('배터리')}명, 화면만 보느라 풍경을 놓칠까 ${kw('화면만')}명, 운전 중·밤길 등. 한편 Q9 인기 기능 1위 「${topF.label}」은 ${topF.n}명(${P(topF.n)}%)에 그쳐 선호가 분산됨.`,
+      act: '화면을 계속 보지 않아도 되는 음성 중심 듣기 모드와 저전력·오프라인 사용을 기본으로 지원하기.' }
+  ];
+  document.getElementById('insights').innerHTML =
+    `<h2>핵심 인사이트 5가지</h2><p class="lead">위 문항별 결과에서 뽑은 시사점입니다. (가상 시험 응답 기준이므로 실제 응답으로 다시 확인이 필요합니다)</p>` +
+    INS.map((x, i) => `<div class="ins"><div class="badge">${i + 1}</div><div><h3>${esc(x.t)}</h3>
+      <div class="row"><b>근거</b>${esc(x.ev)}</div><div class="row act"><b>반영</b>${esc(x.act)}</div></div></div>`).join('');
 }
 build();
 </script>
