@@ -10,19 +10,22 @@ const hasBatchim = w => { const c = (w || '').charCodeAt(w.length - 1); return c
 const eulReul = w => w + (hasBatchim(w) ? '을' : '를');
 const godById = id => GODS.find(g => g.id === id);
 const today = (d = new Date()) => `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ================= 저장: 설정·진행·아이템은 localStorage ================= */
 const KEY = 'tamna-v2';
 let S = { hero: '', nick: '', done: {}, items: {} };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 처음 실행 */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경 */ } };
-const heroImg = () => (PLAYERS[S.hero] || PLAYERS.boy).img;
+const heroKey = () => (S.hero === 'girl' ? 'girl' : 'boy');
 
 /* 대사 속 닉네임과 조사 */
 function fill(t) {
   const n = S.nick, b = hasBatchim(n);
   return t.replace(/\{닉\}\{가\}/g, n + (b ? '이' : '가'))
     .replace(/\{닉\}\{와\}/g, n + (b ? '과' : '와'))
+    .replace(/\{닉\}\{은\}/g, n + (b ? '은' : '는'))
+    .replace(/\{닉\}\{을\}/g, n + (b ? '을' : '를'))
     .replace(/\{닉아\}/g, n + (b ? '아' : '야'))
     .replace(/\{닉\}/g, n);
 }
@@ -83,18 +86,39 @@ const Snd = {
     if (!this.ctx) return; const c = this.ctx; if (c.state === 'suspended') c.resume(); let t = c.currentTime;
     fs.forEach(f => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d); t += d * .7; });
   },
+  noise(d, v, f) {
+    if (!this.ctx) return; const c = this.ctx; if (c.state === 'suspended') c.resume();
+    const b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), a = b.getChannelData(0);
+    for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / a.length, 3);
+    const s = c.createBufferSource(), g = c.createGain(), fl = c.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f;
+    s.buffer = b; g.gain.value = v; s.connect(fl).connect(g).connect(c.destination); s.start();
+  },
   pick() { this.tone([880, 1320]); },
   done() { this.tone([523, 659, 784, 1046], .2); },
-  tap() { this.tone([660], .05, 'sine', .04); }
+  tap() { this.tone([660], .05, 'sine', .04); },
+  drum() { this.tone([90], .18, 'sine', .25); },
+  shutter() { this.noise(.06, .5, 3000); setTimeout(() => this.noise(.09, .4, 1800), 90); }
 };
 
+/* 캐릭터를 상자에 넣기 */
+function putRig(box, key, opt) { box.innerHTML = ''; const r = Rig.create(key, opt); box.appendChild(r.el); return r; }
+
 /* ================= 2-1. 주인공 선택 ================= */
-function openHero() { $$('.hero').forEach(b => b.setAttribute('aria-checked', String(b.dataset.hero === S.hero))); $('#btnHeroNext').disabled = !S.hero; }
+const heroRigs = {};
+$$('.hero').forEach(b => { heroRigs[b.dataset.hero] = putRig($('.hero-fig', b), b.dataset.hero, { cls: 'fill' }); });
+function openHero() {
+  $$('.hero').forEach(b => {
+    const on = b.dataset.hero === S.hero, r = heroRigs[b.dataset.hero];
+    b.setAttribute('aria-checked', String(on));
+    r.pose(on ? 'wave' : 'idle').expr(on ? 'happy' : 'smile').look(on ? 'pointer' : 'idle');
+  });
+  $('#btnHeroNext').disabled = !S.hero;
+}
 $$('.hero').forEach(b => b.addEventListener('click', () => { Snd.tap(); S.hero = b.dataset.hero; save(); openHero(); }));
 $('#btnHeroNext').addEventListener('click', () => go('nick'));
 
 /* ================= 2-2. 닉네임 ================= */
-function openNick() { $('#nickImg').src = heroImg(); $('#nickInput').value = S.nick; checkNick(); }
+function openNick() { putRig($('#nickFig'), heroKey(), { cls: 'fill', expr: 'happy' }).look('pointer'); $('#nickInput').value = S.nick; checkNick(); }
 function checkNick() {
   const v = $('#nickInput').value.trim();
   $('#btnNickStart').disabled = !v;
@@ -108,42 +132,51 @@ $('#btnNickStart').addEventListener('click', () => { S.nick = $('#nickInput').va
 function renderCards() {
   $('#cards').innerHTML = GODS.map(g => `<button class="card" type="button" data-id="${g.id}" style="--accent:${g.color}">
     ${S.done[g.id] ? '<span class="done">✓ 완료</span>' : ''}
-    <img src="${g.img}" alt="">
+    <div class="c-fig"></div>
     <div class="c-body"><h3>${esc(g.name)}</h3><p>${esc(g.intro)}</p></div></button>`).join('');
+  $$('#cards .card').forEach(c => putRig($('.c-fig', c), c.dataset.id, { cls: 'fill' }).look('pointer'));
 }
 $('#cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) { Snd.tap(); Game.start(c.dataset.id); } });
 
-/* ================= 2-4 ~ 2-8. 게임 ================= */
+/* ================= 2-4 ~ 2-6. 게임 맵 ================= */
 const Game = (() => {
-  const map = $('#map'), me = $('#meActor'), god = $('#godActor'), talkBtn = $('#btnTalk');
+  const map = $('#map'), meEl = $('#meActor'), godEl = $('#godActor'), talkBtn = $('#btnTalk');
   let G = null, pos = { x: 50, y: 85 }, target = null, pressing = false, raf = 0, last = 0, busy = false;
   let stage = 'meet', task = null, got = [], amount = 0;
+  let me = null, god = null, followers = [], trail = [], dustT = 0;
 
-  const face = (el, img) => { el.style.backgroundImage = `url(${img})`; };
+  const scale = () => Math.max(.5, Math.min(.8, map.clientHeight / 1150));
+  function setActor(el, rig) {
+    const box = $('.fig', el); box.innerHTML = ''; box.appendChild(rig.el);
+    el.style.transform = `translate(-50%, ${-rig.footFrac * 100}%)`;
+  }
+  const headOf = el => () => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * .25 }; };
 
   function start(id) {
     G = godById(id); stage = 'meet'; task = null; got = []; busy = false;
-    map.className = 'map ' + G.scene;
+    clearFollowers();
     map.style.setProperty('--accent', G.color); $('#s-map').style.setProperty('--accent', G.color);
-    $('#decoLayer').innerHTML = G.map.deco.map(([e, x, y]) => `<span class="deco" style="left:${x}%;top:${y}%">${e}</span>`).join('');
+    $('#bgLayer').innerHTML = Art.BG[G.bg1]();
     $('#itemLayer').innerHTML = '';
-    face($('.face', god), G.img); $('.tag', god).textContent = G.name;
-    face($('.face', me), heroImg()); $('.tag', me).textContent = S.nick;
-    place(god, G.map.god);
-    pos = { ...G.map.start }; place(me, pos); target = null;
+    const k = scale();
+    god = Rig.create(G.id, { k }); setActor(godEl, god); $('.tag', godEl).textContent = G.name;
+    me = Rig.create(heroKey(), { k, expr: 'happy' }); setActor(meEl, me); $('.tag', meEl).textContent = S.nick;
+    god.look('target', headOf(meEl));
+    place(godEl, G.map.god);
+    pos = { ...G.map.start }; place(meEl, pos); target = null; trail = [];
     $('#progress').hidden = true; $('#dialog').hidden = true; talkBtn.hidden = true;
     setTodo(`${eulReul(G.name)} 찾아가 보자`);
-    god.classList.add('wait');
+    godEl.classList.add('wait');
     go('map');
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
   }
-  const place = (el, p) => { el.style.left = p.x + '%'; el.style.top = p.y + '%'; };
+  const place = (el, p) => { el.style.left = p.x + '%'; el.style.top = p.y + '%'; el.style.zIndex = 3 + Math.round(p.y); };
   const setTodo = t => { $('#todo').textContent = t; };
 
   /* 이동: 클릭·터치한 곳으로 걸어가기, 누른 채 끌면 계속 따라가기 */
   function setTarget(e) {
     const r = map.getBoundingClientRect();
-    target = { x: Math.min(95, Math.max(5, (e.clientX - r.left) / r.width * 100)), y: Math.min(95, Math.max(14, (e.clientY - r.top) / r.height * 100)) };
+    target = { x: Math.min(95, Math.max(5, (e.clientX - r.left) / r.width * 100)), y: Math.min(95, Math.max(16, (e.clientY - r.top) / r.height * 100)) };
     const t = $('#target'); t.hidden = false; t.style.left = target.x + '%'; t.style.top = target.y + '%';
   }
   map.addEventListener('pointerdown', e => {
@@ -159,35 +192,47 @@ const Game = (() => {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (cur !== 'map') { raf = requestAnimationFrame(loop); return; }
     const r = map.getBoundingClientRect();
+    let moving = false;
     if (target && !busy) {
       const dx = (target.x - pos.x) / 100 * r.width, dy = (target.y - pos.y) / 100 * r.height, d = Math.hypot(dx, dy);
-      const step = 210 * dt;
+      const step = 200 * dt;
       if (d <= step) { pos = { ...target }; target = null; if (!pressing) $('#target').hidden = true; }
-      else { pos.x += dx / d * step / r.width * 100; pos.y += dy / d * step / r.height * 100; }
-      if (Math.abs(dx) > 2) me.classList.toggle('left', dx < 0);
-      pos.x = Math.min(95, Math.max(5, pos.x)); pos.y = Math.min(95, Math.max(14, pos.y));
-      place(me, pos);
+      else { pos.x += dx / d * step / r.width * 100; pos.y += dy / d * step / r.height * 100; moving = true; }
+      if (Math.abs(dx) > 2) me.facing = dx < 0 ? -1 : 1;
+      pos.x = Math.min(95, Math.max(5, pos.x)); pos.y = Math.min(95, Math.max(16, pos.y));
+      place(meEl, pos);
     }
-    me.classList.toggle('walking', !!target && !busy);
+    me.walking = moving;
+    // 걸음마다 발밑 흙먼지
+    if (moving && (dustT -= dt) <= 0) { dustT = .16; dust(pos); }
+    // 지나온 길 기록 (따라오는 물건이 이 길을 따라간다)
+    const px = { x: pos.x / 100 * r.width, y: pos.y / 100 * r.height };
+    if (!trail.length || Math.hypot(px.x - trail[0].x, px.y - trail[0].y) > 3) { trail.unshift(px); if (trail.length > 600) trail.pop(); }
+    moveFollowers(now, dt, r);
     if (!busy) { checkPickups(r); checkGod(r); }
     raf = requestAnimationFrame(loop);
   }
   const distPx = (a, b, r) => Math.hypot((a.x - b.x) / 100 * r.width, (a.y - b.y) / 100 * r.height);
 
-  function checkGod(r) {
-    const near = distPx(pos, G.map.god, r) < 95;
-    talkBtn.hidden = !near;
+  function dust(p) {
+    const d = document.createElement('i'); d.className = 'dust';
+    d.style.left = p.x + '%'; d.style.top = p.y + '%'; d.style.setProperty('--dx', (me.facing * -12) + 'px');
+    $('#itemLayer').appendChild(d); setTimeout(() => d.remove(), 520);
   }
+
+  function checkGod(r) { talkBtn.hidden = !(distPx(pos, G.map.god, r) < 110); }
   talkBtn.addEventListener('click', e => { e.stopPropagation(); Snd.tap(); talk(); });
 
-  /* 과업: 재료 흩어 놓기, 줍기 */
+  /* 과업: 물건 흩어 놓기, 줍기 */
+  function iconFor(i) { return (task.icons && task.icons[i]) || task.icon; }
   function startTask(n) {
     task = n === 1 ? G.task1 : G.task2; stage = 't' + n; got = []; amount = 0;
-    $('#itemLayer').innerHTML = task.spots.map(([x, y], i) => {
-      const ic = (task.icons && task.icons[i]) || task.icon;
-      return `<div class="pick" data-i="${i}" style="left:${x}%;top:${y}%">${task.under ? `<span class="under">${task.under}</span>` : ''}${ic}</div>`;
-    }).join('');
-    god.classList.remove('wait');
+    clearFollowers();
+    if (n === 2) $('#bgLayer').innerHTML = Art.BG[G.bg2]();
+    $('#itemLayer').innerHTML = task.spots.map(([x, y], i) => `<div class="pick ${task.rigs ? 'kid' : ''}" data-i="${i}" style="left:${x}%;top:${y}%">${task.under ? `<span class="under">${Art.ICON(task.under)}</span>` : ''}${task.rigs ? '' : Art.ICON(iconFor(i))}</div>`).join('');
+    if (task.rigs) $$('#itemLayer .pick').forEach(p => { const k = Rig.create(task.rigs[+p.dataset.i], { k: scale() * .9 }); k.pose('wave').expr('happy'); p.appendChild(k.el); p._rig = k; });
+    godEl.classList.remove('wait');
+    god.look('pointer', headOf(meEl));
     setTodo(task.goal); updateProgress(false); $('#progress').hidden = false;
   }
   function progressText() {
@@ -195,19 +240,26 @@ const Game = (() => {
     return `${task.unit} ${got.length}/${task.spots.length}`;
   }
   function updateProgress(bump) {
-    const p = $('#progress'); p.textContent = `${task.icon} ${progressText()}`;
+    const p = $('#progress'); p.innerHTML = `${task.rigs ? '' : Art.ICON(task.icon)}<span>${esc(progressText())}</span>`;
     if (bump) { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
   }
   function checkPickups(r) {
     if (!task || stage.endsWith('done')) return;
     task.spots.forEach(([x, y], i) => {
       if (got.includes(i)) return;
-      if (distPx(pos, { x, y }, r) < 38) pickUp(i, x, y);
+      if (distPx(pos, { x, y }, r) < 40) pickUp(i, x, y, r);
     });
   }
-  function pickUp(i, x, y) {
+  function pickUp(i, x, y, r) {
     got.push(i); if (task.amounts) amount += task.amounts[i];
-    const el = $(`.pick[data-i="${i}"]`); el.classList.add('got'); setTimeout(() => el.remove(), 520);
+    const el = $(`.pick[data-i="${i}"]`);
+    // 1) 튀어 오르며 반짝 → 2) 주인공 등 뒤로 날아감 → 3) 줄지어 따라다님
+    const f = document.createElement('div'); f.className = 'fol' + (el._rig ? ' kid' : '');
+    if (el._rig) { f.appendChild(el._rig.el); f._rig = el._rig; el._rig.pose('idle'); } else f.innerHTML = Art.ICON(iconFor(i));
+    el.remove();
+    $('#itemLayer').appendChild(f);
+    const fo = { el: f, rig: f._rig, state: 'pop', t: 0, x: x / 100 * r.width, y: y / 100 * r.height, sx: 0, sy: 0, ph: Math.random() * 6 };
+    followers.push(fo);
     for (let k = 0; k < 8; k++) {
       const s = document.createElement('i'); s.className = 'spark';
       s.style.left = x + '%'; s.style.top = y + '%';
@@ -216,10 +268,72 @@ const Game = (() => {
     }
     Snd.pick(); updateProgress(true);
     const nm = (task.names && task.names[i]) || task.unit;
-    toast(task.amounts ? `${nm} ${task.amounts[i]}${task.suffix}을 주웠다!` : `${nm}${hasBatchim(nm) ? '을' : '를'} 주웠다!`);
+    toast(task.amounts ? `${nm} ${task.amounts[i]}${task.suffix}을 주웠다!` : `${nm}${hasBatchim(nm) ? '을' : '를'} ${task.rigs ? '찾았다' : '주웠다'}!`);
     if (got.length === task.spots.length) {
-      stage += 'done'; god.classList.add('wait');
+      stage += 'done'; godEl.classList.add('wait');
       setTodo(`다 모았다! ${G.name}께 돌아가 대화하자`);
+    }
+  }
+  /* 지나온 길에서 거리 D만큼 뒤의 점 */
+  function trailAt(D) {
+    let acc = 0;
+    for (let i = 1; i < trail.length; i++) {
+      const a = trail[i - 1], b = trail[i], seg = Math.hypot(b.x - a.x, b.y - a.y);
+      if (acc + seg >= D) { const t = (D - acc) / seg; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+      acc += seg;
+    }
+    return trail[trail.length - 1] || { x: 0, y: 0 };
+  }
+  function moveFollowers(now, dt, r) {
+    const gap = 34 * scale() / .6;
+    followers.forEach((f, i) => {
+      if (f.state === 'gone') return;
+      f.t += dt;
+      const tgt = trailAt(gap * (i + 1));
+      const bob = Math.sin(now / 320 + f.ph) * 4;
+      let x = f.x, y = f.y, sc = 1, lift = f.rig ? 0 : 26 * scale() / .6;
+      if (f.state === 'pop') {
+        const k = Math.min(1, f.t / .35); y = f.y - Math.sin(k * Math.PI) * 30; sc = 1 + Math.sin(k * Math.PI) * .5;
+        if (k >= 1) { f.state = 'fly'; f.t = 0; f.sx = f.x; f.sy = f.y; }
+      } else if (f.state === 'fly') {
+        const k = Math.min(1, f.t / .45), e = k * (2 - k);
+        x = f.sx + (tgt.x - f.sx) * e; y = f.sy + (tgt.y - lift - f.sy) * e - Math.sin(k * Math.PI) * 40;
+        f.x = x; f.y = y;
+        if (k >= 1) { f.state = 'follow'; }
+      } else if (f.state === 'follow') {
+        f.x += (tgt.x - f.x) * Math.min(1, dt * 10); f.y += (tgt.y - lift - f.y) * Math.min(1, dt * 10);
+        x = f.x; y = f.y + (f.rig ? 0 : bob);
+        if (f.rig) { f.rig.walking = me.walking; if (Math.abs(tgt.x - f.x) > .8) f.rig.facing = tgt.x < f.x ? -1 : 1; }
+      } else if (f.state === 'deliver') {
+        const k = Math.min(1, f.t / .55), e = k * k;
+        x = f.sx + (f.tx - f.sx) * e; y = f.sy + (f.ty - f.sy) * e - Math.sin(k * Math.PI) * 60; sc = 1 - k * .7;
+        if (k >= 1) { f.state = 'gone'; f.el.remove(); f.done && f.done(); }
+      }
+      f.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+      f.el.style.zIndex = 3 + Math.round(y / r.height * 100);
+    });
+  }
+  function clearFollowers() { followers.forEach(f => { f.el.remove(); if (f.rig) f.rig.destroy(); }); followers = []; }
+  /* 과업 완료: 따라오던 물건이 차례로 신에게 날아 들어감 */
+  function deliver() {
+    const r = map.getBoundingClientRect(), gr = godEl.getBoundingClientRect();
+    const tx = gr.left + gr.width / 2 - r.left, ty = gr.top + gr.height * .55 - r.top;
+    const list = followers.filter(f => f.state !== 'gone');
+    return new Promise(res => {
+      if (!list.length) return res();
+      let n = 0;
+      list.forEach((f, i) => setTimeout(() => {
+        f.state = 'deliver'; f.t = 0; f.sx = f.x; f.sy = f.y; f.tx = tx; f.ty = ty;
+        f.done = () => { Snd.tap(); sparkAt(tx, ty, r); if (f.rig) f.rig.destroy(); if (++n === list.length) { god.expr('happy', 1800); setTimeout(res, 450); } };
+      }, i * 180));
+    });
+  }
+  function sparkAt(px, py, r) {
+    for (let k = 0; k < 6; k++) {
+      const s = document.createElement('i'); s.className = 'spark';
+      s.style.left = px / r.width * 100 + '%'; s.style.top = py / r.height * 100 + '%';
+      const a = k / 6 * Math.PI * 2; s.style.setProperty('--dx', Math.cos(a) * 28 + 'px'); s.style.setProperty('--dy', Math.sin(a) * 28 + 'px');
+      $('#itemLayer').appendChild(s); setTimeout(() => s.remove(), 650);
     }
   }
 
@@ -227,36 +341,45 @@ const Game = (() => {
   async function talk() {
     if (busy) return;
     busy = true; target = null; $('#target').hidden = true; talkBtn.hidden = true;
-    if (stage === 'meet') { await say(G.talk1); startTask(1); }
+    me.facing = pos.x > G.map.god.x ? -1 : 1;
+    if (stage === 'meet') { god.look('pointer', headOf(meEl)); await say(G.talk1); startTask(1); }
     else if (stage === 't1' || stage === 't2') { await say([`아직 ${task.unit}${hasBatchim(task.unit) ? '이' : '가'} 모자라는구나. (${progressText()})`]); }
     else if (stage === 't1done') {
-      await say(G.done1); $('#progress').hidden = true; $('#itemLayer').innerHTML = '';
-      await Anim.play(G.anim1, G); go('map');
+      await deliver();
+      await say(G.done1); $('#progress').hidden = true; $('#itemLayer').innerHTML = ''; clearFollowers();
+      await playCut(CUTS[G.id].anim1); go('map');
       await say(G.talk2); startTask(2);
     } else if (stage === 't2done') {
-      await say(G.done2); $('#progress').hidden = true; $('#itemLayer').innerHTML = '';
-      await Anim.play(G.anim2, G);
-      await Anim.play(G.final, G);
+      await deliver();
+      await say(G.done2); $('#progress').hidden = true; $('#itemLayer').innerHTML = ''; clearFollowers();
+      await playCut(CUTS[G.id].anim2);
+      await playCut(CUTS[G.id].final);
       stage = 'end'; busy = false; Ending.show(G); return;
     }
     busy = false;
   }
+  function playCut(list) {
+    go('anim');
+    return Cut.play(list, { god: G, hero: heroKey(), fill, tap: () => Snd.tap(), snd: k => Snd[k] && Snd[k]() });
+  }
 
-  /* 대화창: 한 글자씩, 탭하면 전부 표시, 다시 탭하면 다음 */
+  /* 대화창: 한 글자씩, 탭하면 전부 표시, 다시 탭하면 다음. 신의 얼굴은 살아 움직이고 말할 때 입이 움직인다. */
   function say(lines) {
     const box = $('#dialog'), txt = $('.d-text', box);
-    face($('.d-face', box), G.img); $('.d-name', box).textContent = G.name; box.hidden = false; box.focus();
+    const face = putRig($('.d-face', box), PORTRAIT[G.id] || G.id, { bust: true, cls: 'fill' });
+    face.look('pointer', headOf(meEl));
+    $('.d-name', box).textContent = G.name; box.hidden = false; box.focus();
     return new Promise(res => {
       let li = 0, ci = 0, full = '', timer = 0;
       const show = () => {
         full = fill(lines[li]); ci = 0; txt.textContent = '';
-        clearInterval(timer);
-        timer = setInterval(() => { ci++; txt.textContent = full.slice(0, ci); if (ci >= full.length) clearInterval(timer); }, 34);
+        clearInterval(timer); face.talking = true; god.talking = true;
+        timer = setInterval(() => { ci++; txt.textContent = full.slice(0, ci); if (ci >= full.length) { clearInterval(timer); face.talking = false; god.talking = false; } }, 34);
       };
       const next = () => {
-        if (ci < full.length) { clearInterval(timer); ci = full.length; txt.textContent = full; return; }
+        if (ci < full.length) { clearInterval(timer); ci = full.length; txt.textContent = full; face.talking = false; god.talking = false; return; }
         Snd.tap(); li++;
-        if (li >= lines.length) { box.hidden = true; box.removeEventListener('click', next); box.removeEventListener('keydown', key); res(); }
+        if (li >= lines.length) { box.hidden = true; face.destroy(); box.removeEventListener('click', next); box.removeEventListener('keydown', key); res(); }
         else show();
       };
       const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } };
@@ -269,98 +392,78 @@ const Game = (() => {
     modal(`<h3>메인으로 나갈까요?</h3><p>지금 하던 이야기는 저장되지 않아요. 다음에 신 카드를 고르면 처음부터 시작해요.</p>
       <div class="row"><button class="btn" data-a="no">계속하기</button><button class="btn primary" data-a="yes">메인으로</button></div>`, r => {
       r.querySelector('[data-a=no]').onclick = closeModal;
-      r.querySelector('[data-a=yes]').onclick = () => { closeModal(); busy = false; $('#dialog').hidden = true; go('main'); };
+      r.querySelector('[data-a=yes]').onclick = () => { closeModal(); busy = false; $('#dialog').hidden = true; clearFollowers(); go('main'); };
     });
   });
 
   return { start };
 })();
 
-/* ================= 2-7. 이야기 애니메이션 ================= */
-const Anim = (() => {
-  let resolve = null, idx = 0, scenes = [], god = null, timer = 0;
-  function play(list, g) {
-    scenes = list; god = g; idx = 0;
-    $('#stage').innerHTML = ''; $('#animDots').innerHTML = list.map(() => '<i></i>').join('');
-    go('anim');
-    return new Promise(res => { resolve = res; draw(); });
-  }
-  function draw() {
-    clearTimeout(timer);
-    const old = $('#stage .scene.on'); if (old) { old.classList.remove('on'); old.classList.add('out'); setTimeout(() => old.remove(), 650); }
-    const s = scenes[idx], el = document.createElement('div');
-    el.className = 'scene ' + god.scene;
-    el.innerHTML = `<div class="art">${esc(s.art)}</div>
-      <div class="cast"><div style="background-image:url(${god.img})"></div><div style="background-image:url(${heroImg()})"></div></div>
-      <p class="cap">${esc(fill(s.text))}</p>`;
-    $('#stage').appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-    $$('#animDots i').forEach((d, i) => d.classList.toggle('on', i === idx));
-    timer = setTimeout(next, 4200);
-  }
-  function next() {
-    if (!resolve) return;
-    idx++;
-    if (idx >= scenes.length) end(); else draw();
-  }
-  function end() { clearTimeout(timer); const r = resolve; resolve = null; r && r(); }
-  $('#stage').addEventListener('click', () => { Snd.tap(); next(); });
-  $('#btnSkip').addEventListener('click', e => { e.stopPropagation(); end(); });
-  return { play };
-})();
-
 /* ================= 2-8. 엔딩 기념사진 ================= */
 const Ending = (() => {
-  let blob = null, url = '', G = null;
+  let blob = null, url = '', G = null, run = 0;
   const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  const pairSrc = god => `images/pair-${heroKey()}-${god.id}.webp`;
 
+  /* 사진 한 장: 신과 주인공이 브이 하는 그림 + 닉네임, 신 이름, 날짜, 제목 */
   async function make(god) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d');
-    const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, '#9fd0e6'); bg.addColorStop(.62, '#f3e2b4'); bg.addColorStop(.63, '#7fb06a'); bg.addColorStop(1, '#5f9551');
-    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
-    // 사진 틀
-    g.fillStyle = '#fffaf0'; rr(g, 40, 40, 1000, 1270, 36); g.fill();
-    g.fillStyle = '#2a2418'; g.font = '800 54px "Malgun Gothic", sans-serif'; g.textAlign = 'center';
-    g.fillText('신들의 섬, 탐라', 540, 130);
-    // 나란히 선 두 인물 (실제 V 포즈 그림이 들어갈 자리)
-    const pics = [[god.img, 90], [heroImg(), 550]];
-    for (const [src, x] of pics) {
-      try {
-        const im = await loadImg(src);
-        g.save(); rr(g, x, 190, 440, 560, 30); g.clip();
-        const s = Math.max(440 / im.width, 560 / im.height);
-        g.drawImage(im, x + (440 - im.width * s) / 2, 190, im.width * s, im.height * s);
-        g.restore();
-      } catch (e) { g.fillStyle = '#ddd'; rr(g, x, 190, 440, 560, 30); g.fill(); }
-      g.lineWidth = 10; g.strokeStyle = god.color; rr(g, x, 190, 440, 560, 30); g.stroke();
-    }
-    g.font = '110px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-    g.fillText('✌️', 150, 300); g.fillText('✌️', 940, 300);
-    // 글자
-    g.fillStyle = '#2a2418'; g.font = '800 72px "Malgun Gothic", sans-serif';
-    g.fillText('이야기 완성!', 540, 880);
-    g.font = '700 50px "Malgun Gothic", sans-serif'; g.fillStyle = god.color;
-    g.fillText(`${S.nick}  ×  ${god.name}`, 540, 970);
-    g.font = '500 38px "Malgun Gothic", sans-serif'; g.fillStyle = '#5a4a2a';
-    g.fillText(god.intro, 540, 1040);
-    g.fillText(today(), 540, 1110);
-    g.font = '600 30px "Malgun Gothic", sans-serif'; g.fillStyle = '#8a7a5a';
-    g.fillText('제주 신화 여행 게임 · 신들의 섬, 탐라', 540, 1250);
+    g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 1080, 1350);
+    g.fillStyle = god.color; g.fillRect(0, 0, 1080, 14);
+    g.fillStyle = '#2a2418'; g.textAlign = 'center'; g.font = '800 50px "Malgun Gothic", sans-serif';
+    g.fillText('신들의 섬, 탐라', 540, 92);
+    try {
+      const im = await loadImg(pairSrc(god));
+      // 그림 아래쪽에 들어 있는 글자 줄은 잘라 내고 쓴다
+      const sh = im.height * .88;
+      g.save(); rr(g, 60, 130, 960, 960 * sh / im.width, 24); g.clip();
+      g.drawImage(im, 0, 0, im.width, sh, 60, 130, 960, 960 * sh / im.width); g.restore();
+    } catch (e) { g.fillStyle = '#ddd'; rr(g, 60, 130, 960, 845, 24); g.fill(); }
+    g.lineWidth = 8; g.strokeStyle = god.color; rr(g, 60, 130, 960, 845, 24); g.stroke();
+    g.fillStyle = '#2a2418'; g.font = '800 64px "Malgun Gothic", sans-serif';
+    g.fillText(`${S.nick} & ${god.name}`, 540, 1080);
+    g.font = '500 36px "Malgun Gothic", sans-serif'; g.fillStyle = '#5a4a2a';
+    g.fillText(god.intro, 540, 1144);
+    g.fillStyle = god.color; g.font = '700 40px "Malgun Gothic", sans-serif';
+    g.fillText(today(), 540, 1214);
+    g.font = '600 28px "Malgun Gothic", sans-serif'; g.fillStyle = '#8a7a5a';
+    g.fillText('제주 신화 여행 게임 · 신들의 섬, 탐라', 540, 1300);
     return new Promise(res => c.toBlob(b => res(b), 'image/png'));
   }
 
   async function show(god) {
-    G = god;
+    G = god; const my = ++run;
     S.done[god.id] = new Date().toISOString(); save();
     Snd.done();
-    $('#endingLead').textContent = `${S.nick}${hasBatchim(S.nick) ? '과' : '와'} ${god.name}의 이야기가 완성되었어요. 기념사진을 남겼어요.`;
+    $('#endingLead').textContent = `${S.nick}${hasBatchim(S.nick) ? '과' : '와'} ${god.name}, 기념사진 찍을게요!`;
+    $('#endingPhoto').hidden = true; $('#endStage').hidden = false;
+    $$('#s-ending .bottom .btn').forEach(b => { if (!b.dataset.go) b.disabled = true; });
+    const st = $('#endStage');
+    st.innerHTML = `<div class="end-bg">${Art.BG[god.bg1]()}</div><div class="end-a hero"></div><div class="end-a godf"></div><div class="flash"></div>`;
+    const h = putRig($('.end-a.hero', st), heroKey(), { cls: 'fill', expr: 'happy' }), g = putRig($('.end-a.godf', st), god.id, { cls: 'fill' });
+    h.facing = 1; g.facing = -1;
+    const look = el => () => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * .3 }; };
+    h.look('target', look(g.el)); g.look('target', look(h.el));
     go('ending');
+    // 서로 쳐다봤다가 → 카메라를 보고 → 브이
+    await wait(1700); if (my !== run) return;
+    h.look('front'); g.look('front'); g.facing = 1;
+    $('#endingLead').textContent = '하나, 둘, 셋!';
+    await wait(500); h.pose('vL'); g.pose('v'); g.expr('happy'); h.expr('happy');
+    await wait(1200); if (my !== run) return;
+    // 찰칵
+    Snd.shutter(); $('.flash', st).classList.add('on');
     try {
       blob = await make(god);
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(blob); $('#endingPhoto').src = url;
+      await wait(500);
+      $('#endStage').hidden = true; $('#endingPhoto').hidden = false;
+      $('#endingLead').textContent = `${S.nick}${hasBatchim(S.nick) ? '과' : '와'} ${god.name}의 이야기가 완성되었어요. 기념사진을 남겼어요.`;
+      $$('#s-ending .bottom .btn').forEach(b => { b.disabled = false; });
       await DB.add({ placeId: 'ending', placeName: '게임 기념사진', title: god.name, date: new Date().toISOString(), blob });
-    } catch (e) { toast('사진을 만들지 못했어요'); }
+    } catch (e) { toast('사진을 만들지 못했어요'); $$('#s-ending .bottom .btn').forEach(b => { b.disabled = false; }); }
   }
   const fname = () => `tamna-${G.id}-${Date.now()}.png`;
   function download() {
