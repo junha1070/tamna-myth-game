@@ -92,10 +92,25 @@
   .gnote { background: #fff4cc; border-radius: 8px; padding: 10px 14px; font-size: 13.5px; color: #5a4600; margin-top: 12px; }
   footer { max-width: 920px; margin: 24px auto 40px; padding: 0 20px; color: var(--muted); font-size: 13px; }
   @media (max-width: 560px) { .hbar { grid-template-columns: 1fr; gap: 3px; } .hbar .lab { margin-top: 6px; } header h1 { font-size: 23px; } }
-  @media print { header { background: #1f8a8a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } section.q { break-inside: avoid; } }
+  .toolbar { background: var(--basalt); padding: 8px 20px; }
+  .toolbar .wrap { display: flex; justify-content: flex-end; }
+  .pdf-btn { background: var(--tang); color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; font: 700 14px "Malgun Gothic", system-ui, sans-serif; cursor: pointer; }
+  .pdf-btn:hover { filter: brightness(1.08); }
+  @page { size: A4; margin: 12mm; }
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .toolbar { display: none !important; }
+    body { font-size: 13px; }
+    header { background: #1f8a8a !important; padding: 20px 16px; }
+    section.q, .ins, .grp, .theme, .kpi, .analysis, .stack, .hbar, .vbar, .donut-wrap, .gnote { break-inside: avoid; page-break-inside: avoid; }
+    .insights h2, .groups h2, section.q h2 { break-after: avoid; page-break-after: avoid; }
+    .ggrid { grid-template-columns: 1fr 1fr; }
+    section.q, .ins, .grp { box-shadow: none; }
+  }
 </style>
 </head>
 <body>
+<div class="toolbar"><div class="wrap"><button type="button" class="pdf-btn" onclick="window.print()">📄 PDF로 저장</button></div></div>
 <header><div class="wrap">
   <h1>「신들의 섬, 탐라」 사전 수요 설문 리포트</h1>
   <p id="sub"></p>
