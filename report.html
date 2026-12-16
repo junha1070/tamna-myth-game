@@ -96,6 +96,12 @@
   .toolbar .wrap { display: flex; justify-content: flex-end; }
   .pdf-btn { background: var(--tang); color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; font: 700 14px "Malgun Gothic", system-ui, sans-serif; cursor: pointer; }
   .pdf-hint { color: #cfd3d6; font-size: 12px; align-self: center; margin-right: 12px; }
+  .dl-btn { background: #fff; color: var(--basalt); text-decoration: none; border-radius: 8px; padding: 8px 16px; font: 700 14px "Malgun Gothic", system-ui, sans-serif; margin-right: 8px; }
+  .dl-btn:hover { background: var(--canola); }
+  .toolbar .wrap { flex-wrap: wrap; row-gap: 6px; }
+  .persona-note { background: #fff4cc; border-radius: 8px; padding: 10px 14px; font-size: 13.5px; color: #5a4600; margin: 8px 0 0; }
+  .grp dt { color: var(--sea); font-weight: 700; font-size: 13.5px; margin-top: 8px; }
+  .grp dd { margin: 0; font-size: 14.5px; }
   .pdf-btn:hover { filter: brightness(1.08); }
   @page { size: A4; margin: 12mm; }
   @media print {
@@ -111,7 +117,7 @@
 </style>
 </head>
 <body>
-<div class="toolbar"><div class="wrap"><span class="pdf-hint">인쇄 창이 안 뜨면 Ctrl+P (또는 크롬·엣지로 열기)</span><button type="button" class="pdf-btn" onclick="window.print()">📄 PDF로 저장</button></div></div>
+<div class="toolbar"><div class="wrap"><span class="pdf-hint">인쇄 창이 안 뜨면 Ctrl+P (또는 크롬·엣지로 열기)</span><a class="dl-btn" href="report.docx" download>📝 Word로 받기</a><a class="dl-btn" href="report.xlsx" download>📊 Excel로 받기</a><button type="button" class="pdf-btn" onclick="window.print()">📄 PDF로 저장</button></div></div>
 <header><div class="wrap">
   <h1>「신들의 섬, 탐라」 사전 수요 설문 리포트</h1>
   <p id="sub"></p>
@@ -122,6 +128,7 @@
   <div class="cards" id="kpis"></div>
   <div class="insights" id="insights"></div>
   <div class="groups" id="groups"></div>
+  <div class="groups" id="personas"></div>
   <div id="sections"></div>
 </main>
 <footer>
@@ -314,7 +321,9 @@ A[10] = g => [
   `<span class="tip">시사점</span> 기대와 걱정이 함께 나타나므로, 주제별 대표 의견을 기능 우선순위와 사용 환경 점검 항목에 반영하면 좋겠습니다.`];
 
 /* ---------- 화면 만들기 ---------- */
+window.__sec = [];
 function section(no, chartHtml, lines, note) {
+  window.__sec.push({ no, note, lines: lines.map(l => l.replace(/<[^>]+>/g, '')) });
   return `<section class="q"><h2><span class="no">Q${no}</span>${esc(qTitle(no))}</h2>
     <div class="meta">${note}</div>${chartHtml}
     <div class="analysis">${lines.map(l => `<p>${l}</p>`).join('')}</div></section>`;
@@ -435,6 +444,50 @@ function build() {
       <h4>가장 원하는 기능 <span class="q">(Q9)</span></h4>
       <p>${g.top9.length ? g.top9.map(x => `「${esc(x.label)}」`).join(' · ') + ` — ${g.top9.length > 1 ? '공동 1위, 각 ' : ''}${g.top9[0].n}명(${g.gp(g.top9[0].n)}%)` : '-'}</p>
     </div>`;
+  /* ---------- 페르소나 (그룹 집계로 만든 가상 인물. 나이·직업은 설문에 없어 넣지 않음) ---------- */
+  const PER = [
+    { nick: '혼자 걷는 하루', idea: '음성 해설로 이야기 동행이 되어 주고, 걸어온 선택 기록을 여행 일기처럼 남겨 주기. 밤길 안전 코스 안내도 함께 제공.' },
+    { nick: '함께 고르는 서연·도윤', idea: '두 사람이 각자 선택하고 갈라진 이야기를 나중에 비교해 보는 모드, 배터리를 아끼는 저전력 설정.' },
+    { nick: '모임 리더 지안', idea: '친구끼리 신 카드 수집을 겨루는 모드와 SNS에 올릴 결과 화면, 제주어 음성 대사로 웃음 포인트 만들기.' },
+    { nick: '가족 여행 민준네', idea: '아이 눈높이의 쉬운 말 모드와 짧은 해설, 도감·그림책으로 남기기, 화면 대신 음성으로 듣는 모드.' }
+  ];
+  const personas = gdata.map((g, k) => {
+    const p = PER[k], top = g.top9.map(x => '「' + x.label + '」').join(' · ');
+    return { nick: p.nick, type: g.name, share: `${P(g.n)}% (${g.n}명)`, fields: [
+      ['여행 상황', `${GROUPS[k].q1.join('·')} 동행${g.sub} · 최근 3년 방문은 「${g.q2.label}」이 가장 많음`],
+      ['신화 지식', `신화를 모르거나 이름만 아는 사람이 ${g.gp(g.low3g)}%`],
+      ['이용 의향', `「해 보고 싶다」 이상 ${g.gp(g.pos5g)}%`],
+      ['좋아하는 이야기 방식', `「${g.q8.label}」 · 과업은 「${g.q7.label}」 쪽`],
+      ['가장 원하는 기능', top || '-'],
+      ['가장 큰 걱정·바람', g.concern ? `${g.concern.name} — “${g.concern.quote}”` : '뚜렷하게 모인 의견 없음'],
+      ['이 사람을 위한 앱 제안', p.idea]
+    ] };
+  });
+  document.getElementById('personas').innerHTML =
+    `<h2>대표 페르소나 ${personas.length}명</h2><p class="lead">그룹별 집계를 한 사람의 이야기로 풀어 쓴 가상 인물입니다.</p>
+     <div class="ggrid">${personas.map((p, k) => `<div class="grp" style="border-top-color:${GCOLORS[k]}">
+       <div class="gh"><span class="gn">${esc(p.nick)}</span><span class="gp">${esc(p.share)}</span></div>
+       <div class="q">${esc(p.type)}</div><dl style="margin:6px 0 0">${p.fields.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`).join('')}</div>
+     <div class="persona-note"><b>참고</b> 이름은 구분용 가상 이름이고, 내용은 위 그룹 집계와 실제 서술 답변에서만 가져왔습니다. 나이·직업·이동 수단은 설문에 없어 적지 않았습니다. “앱 제안”은 제 제안입니다.</div>`;
+
+  /* ---------- 내보내기용 데이터 (Word 파일 생성에 사용) ---------- */
+  const rowsFor = no => no <= 9 ? t[no].map(i => ({ label: i.label, n: i.n, pct: P(i.n) }))
+    : g10.themes.map(th => ({ label: th.name, n: th.n, pct: Math.round(th.n / g10.answered * 100),
+        examples: Object.entries(th.quotes).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([q, c]) => c > 1 ? `${q} (${c}명)` : q) }));
+  window.REPORT = {
+    N, answered10: g10.answered,
+    kpis: [[N + '명', '총 응답자 (가상 시험 응답)'], [P(pos5) + '%', '이 게임을 해 보고 싶다 (Q5)'], [P(pos4) + '%', '유래·이야기를 알면 기억에 남는다 (Q4)'], [P(pick8) + '%', '선택에 따라 달라지는 이야기 선호 (Q8)']],
+    sections: window.__sec.map(s => ({ no: s.no, title: qTitle(s.no), note: s.note, lines: s.lines, rows: rowsFor(s.no),
+      cross: s.no === 5 ? grp.map(g => ({ label: g.name, total: g.total, pos: g.n, pct: g.pct })) : null })),
+    insights: INS,
+    groups: gdata.map((g, k) => ({ name: g.name, n: g.n, pct: P(g.n), companions: GROUPS[k].q1.join('·') + g.sub,
+      visit: `${g.q2.label} (${g.q2.n}명, ${g.gp(g.q2.n)}%)`, low3: g.gp(g.low3g), pos5: g.gp(g.pos5g),
+      story: `${g.q8.label} (${g.q8.n}명)`, task: `${g.q7.label} (${g.q7.n}명)`,
+      concern: g.concern ? `${g.concern.name} (${g.concern.n}명) — “${g.concern.quote}”` : '뚜렷하게 모인 의견 없음',
+      want: g.top9.length ? g.top9.map(x => x.label).join(' · ') + ` (${g.top9.length > 1 ? '공동 1위, 각 ' : ''}${g.top9[0].n}명, ${g.gp(g.top9[0].n)}%)` : '-' })),
+    personas
+  };
+
   document.getElementById('groups').innerHTML =
     `<h2>응답자 대표 그룹 ${gdata.length}가지</h2>
      <p class="lead">동행 유형과 응답 경향이 비슷한 사람끼리 묶었습니다. 그룹 크기는 전체 응답자 대비 비율입니다.</p>
