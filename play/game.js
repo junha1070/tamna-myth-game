@@ -64,7 +64,7 @@ function go(name) {
   if (name === 'nick') openNick();
   if (name === 'cards') renderCards();
   if (name === 'travel') Travel.start();
-  Bgm.play({ main: 'bgm_title', hero: 'bgm_title', nick: 'bgm_title', cards: 'bgm_title', map: mapBgm, ending: 'bgm_ending', travel: 'bgm_travel', records: 'bgm_travel' }[name] || 'bgm_story');
+  Bgm.play({ main: 'bgm_title', hero: 'bgm_title', nick: 'bgm_title', cards: 'bgm_title', map: mapBgm, task: mapBgm, ending: 'bgm_ending', travel: 'bgm_travel', records: 'bgm_travel' }[name] || 'bgm_story');
   if (name === 'records') Records.open();
 }
 document.addEventListener('click', e => {
@@ -139,12 +139,14 @@ function renderCards() {
 }
 $('#cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) { Snd.tap(); Game.start(c.dataset.id); } });
 
-/* ================= 2-4 ~ 2-6. 게임 맵 ================= */
+/* ================= 2-4 ~ 2-6. 게임 맵 =================
+   신과 대화하는 곳. 과업을 받으면 맵에서 도구를 얻고(보관하기/버리기), 표지판을 탭해 과업 장소로 이동한다.
+   과업 진행은 js/tasks.js에 있다. */
 const Game = (() => {
   const map = $('#map'), meEl = $('#meActor'), godEl = $('#godActor'), talkBtn = $('#btnTalk');
   let G = null, pos = { x: 50, y: 85 }, target = null, pressing = false, raf = 0, last = 0, busy = false;
-  let stage = 'meet', task = null, got = [], amount = 0;
-  let me = null, god = null, followers = [], trail = [], dustT = 0;
+  let stage = 'meet', n = 0, task = null, me = null, god = null, dustT = 0, giver = null, sign = null;
+  const GIVER_AT = { x: 22, y: 64 }, SIGN_AT = { x: 78, y: 62 };
 
   const scale = () => Math.max(.5, Math.min(.8, map.clientHeight / 1150));
   function setActor(el, rig) {
@@ -154,17 +156,16 @@ const Game = (() => {
   const headOf = el => () => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * .25 }; };
 
   function start(id) {
-    G = godById(id); stage = 'meet'; task = null; got = []; busy = false;
-    clearFollowers();
+    G = godById(id); stage = 'meet'; n = 0; task = null; busy = false;
+    clearTaskMarks(); Tasks.abort();
     map.style.setProperty('--accent', G.color); $('#s-map').style.setProperty('--accent', G.color);
     $('#bgLayer').innerHTML = Art.BG[G.bg1]();
     $('#itemLayer').innerHTML = '';
     const k = scale();
     god = Rig.create(G.id, { k }); setActor(godEl, god); $('.tag', godEl).textContent = G.name;
     me = Rig.create(heroKey(), { k, expr: 'happy' }); setActor(meEl, me); $('.tag', meEl).textContent = S.nick;
-    god.look('target', headOf(meEl));
     place(godEl, G.map.god);
-    pos = { ...G.map.start }; place(meEl, pos); target = null; trail = [];
+    pos = { ...G.map.start }; place(meEl, pos); target = null;
     $('#progress').hidden = true; $('#dialog').hidden = true; talkBtn.hidden = true;
     setTodo(`${eulReul(G.name)} 찾아가 보자`); mapBgm = 'bgm_' + G.id;
     godEl.classList.add('wait');
@@ -181,7 +182,7 @@ const Game = (() => {
     const t = $('#target'); t.hidden = false; t.style.left = target.x + '%'; t.style.top = target.y + '%';
   }
   map.addEventListener('pointerdown', e => {
-    if (busy || e.target.closest('.talk')) return;
+    if (busy || Tasks.busy || e.target.closest('.talk, .sign')) return;
     Snd.init(); pressing = true;
     try { map.setPointerCapture(e.pointerId); } catch (err) { /* 캡처를 못 해도 이동은 된다 */ }
     setTarget(e);
@@ -204,13 +205,8 @@ const Game = (() => {
       place(meEl, pos);
     }
     me.walking = moving;
-    // 걸음마다 발밑 흙먼지
     if (moving && (dustT -= dt) <= 0) { dustT = .16; dust(pos); }
-    // 지나온 길 기록 (따라오는 물건이 이 길을 따라간다)
-    const px = { x: pos.x / 100 * r.width, y: pos.y / 100 * r.height };
-    if (!trail.length || Math.hypot(px.x - trail[0].x, px.y - trail[0].y) > 3) { trail.unshift(px); if (trail.length > 600) trail.pop(); }
-    moveFollowers(now, dt, r);
-    if (!busy) { checkPickups(r); checkGod(r); }
+    if (!busy && !Tasks.busy) { checkGiver(r); checkGod(r); }
     raf = requestAnimationFrame(loop);
   }
   const distPx = (a, b, r) => Math.hypot((a.x - b.x) / 100 * r.width, (a.y - b.y) / 100 * r.height);
@@ -224,118 +220,54 @@ const Game = (() => {
   function checkGod(r) { talkBtn.hidden = !(distPx(pos, G.map.god, r) < 110); }
   talkBtn.addEventListener('click', e => { e.stopPropagation(); Snd.tap(); talk(); });
 
-  /* 과업: 물건 흩어 놓기, 줍기 */
-  function iconFor(i) { return (task.icons && task.icons[i]) || task.icon; }
-  function startTask(n) {
-    task = n === 1 ? G.task1 : G.task2; stage = 't' + n; got = []; amount = 0;
-    clearFollowers();
-    if (n === 2) $('#bgLayer').innerHTML = Art.BG[G.bg2]();
-    $('#itemLayer').innerHTML = task.spots.map(([x, y], i) => `<div class="pick ${task.rigs ? 'kid' : ''}" data-i="${i}" style="left:${x}%;top:${y}%">${task.under ? `<span class="under">${Art.ICON(task.under)}</span>` : ''}${task.rigs ? '' : Art.ICON(iconFor(i))}</div>`).join('');
-    if (task.rigs) $$('#itemLayer .pick').forEach(p => { const k = Rig.create(task.rigs[+p.dataset.i], { k: scale() * .9 }); k.pose('wave').expr('happy'); p.appendChild(k.el); p._rig = k; });
+  /* ---------- 과업 받기: 맵에서 도구 얻기 → 표지판 탭 → 과업 장소 ---------- */
+  function clearTaskMarks() {
+    if (giver) { giver.el.remove(); giver.rig && giver.rig.destroy(); giver = null; }
+    if (sign) { sign.remove(); sign = null; }
+  }
+  function startTask(k) {
+    n = k; task = TASKS[G.id][k]; stage = 'tool';
+    if (k === 2) $('#bgLayer').innerHTML = Art.BG[G.bg2]();
+    Tasks.begin({ god: G, hero: heroKey(), Snd, toast, fill });
+    clearTaskMarks();
+    const g = task.giver, el = document.createElement('div');
+    el.className = 'giver wait'; place(el, GIVER_AT);
+    let rig = null;
+    if (g.sp) { rig = Rig.create(g.sp, { k: scale() * .95 }); el.appendChild(rig.el); el.classList.add('npc'); }
+    else el.innerHTML = Art.ICON(g.ic);
+    el.insertAdjacentHTML('beforeend', `<span class="tag">${esc(g.label)}</span>`);
+    $('#itemLayer').appendChild(el);
+    giver = { el, rig };
     godEl.classList.remove('wait');
-    god.look('pointer', headOf(meEl));
-    setTodo(task.goal); updateProgress(false); $('#progress').hidden = false;
+    setTodo(`${g.label}에 가서 ${eulReul(ITEMS[task.tool].name)} 얻자`.replace('아낙에 ', '아낙에게 ').replace(/(꽃감관|어부|대장장이|삼춘|어른)에 /, '$1에게 '));
   }
-  function progressText() {
-    if (task.amounts) return `${task.unit} ${amount}/${task.total}${task.suffix}`;
-    return `${task.unit} ${got.length}/${task.spots.length}`;
-  }
-  function updateProgress(bump) {
-    const p = $('#progress'); p.innerHTML = `${task.rigs ? '' : Art.ICON(task.icon)}<span>${esc(progressText())}</span>`;
-    if (bump) { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
-  }
-  function checkPickups(r) {
-    if (!task || stage.endsWith('done')) return;
-    task.spots.forEach(([x, y], i) => {
-      if (got.includes(i)) return;
-      if (distPx(pos, { x, y }, r) < 40) pickUp(i, x, y, r);
-    });
-  }
-  function pickUp(i, x, y, r) {
-    got.push(i); if (task.amounts) amount += task.amounts[i];
-    const el = $(`.pick[data-i="${i}"]`);
-    // 1) 튀어 오르며 반짝 → 2) 주인공 등 뒤로 날아감 → 3) 줄지어 따라다님
-    const f = document.createElement('div'); f.className = 'fol' + (el._rig ? ' kid' : '');
-    if (el._rig) { f.appendChild(el._rig.el); f._rig = el._rig; el._rig.pose('idle'); } else f.innerHTML = Art.ICON(iconFor(i));
-    el.remove();
-    $('#itemLayer').appendChild(f);
-    const fo = { el: f, rig: f._rig, state: 'pop', t: 0, x: x / 100 * r.width, y: y / 100 * r.height, sx: 0, sy: 0, ph: Math.random() * 6 };
-    followers.push(fo);
-    for (let k = 0; k < 8; k++) {
-      const s = document.createElement('i'); s.className = 'spark';
-      s.style.left = x + '%'; s.style.top = y + '%';
-      const a = k / 8 * Math.PI * 2; s.style.setProperty('--dx', Math.cos(a) * 34 + 'px'); s.style.setProperty('--dy', Math.sin(a) * 34 + 'px');
-      $('#itemLayer').appendChild(s); setTimeout(() => s.remove(), 650);
+  async function checkGiver(r) {
+    if (stage !== 'tool' || !giver || distPx(pos, { x: GIVER_AT.x, y: GIVER_AT.y + 4 }, r) > 95) return;
+    busy = true; target = null; $('#target').hidden = true; me.walking = false;
+    const res = await Tasks.get(task.tool, 1, { note: task.giver.sp ? `${task.giver.label}: "이걸 가져가렴."` : `${task.giver.label}에서 찾았어요.` });
+    if (res === 'keep') {
+      stage = 'go'; giver.el.classList.remove('wait'); giver.el.classList.add('given');
+      sign = document.createElement('button'); sign.type = 'button'; sign.className = 'sign';
+      sign.innerHTML = `<span>📍</span><b>${esc(task.place)}</b><small>탭해서 이동</small>`;
+      place(sign, SIGN_AT); $('#itemLayer').appendChild(sign);
+      sign.addEventListener('pointerdown', e => e.stopPropagation());
+      sign.addEventListener('click', e => { e.stopPropagation(); Snd.tap(); enterPlace(); });
+      setTodo(`표지판을 탭해서 '${task.place}'(으)로 가자`);
+    } else {
+      // 버렸다면 맵에서 조금 물러나 다시 받을 수 있게 한다
+      pos = { x: GIVER_AT.x + 26, y: GIVER_AT.y + 12 }; place(meEl, pos);
     }
-    Snd.pick(); updateProgress(true);
-    const nm = (task.names && task.names[i]) || task.unit;
-    toast(task.amounts ? `${nm} ${task.amounts[i]}${task.suffix}을 주웠다!` : `${nm}${hasBatchim(nm) ? '을' : '를'} ${task.rigs ? '찾았다' : '주웠다'}!`);
-    if (got.length === task.spots.length) {
-      stage += 'done'; godEl.classList.add('wait');
-      setTodo(`다 모았다! ${G.name}께 돌아가 대화하자`);
-    }
+    busy = false;
   }
-  /* 지나온 길에서 거리 D만큼 뒤의 점 */
-  function trailAt(D) {
-    let acc = 0;
-    for (let i = 1; i < trail.length; i++) {
-      const a = trail[i - 1], b = trail[i], seg = Math.hypot(b.x - a.x, b.y - a.y);
-      if (acc + seg >= D) { const t = (D - acc) / seg; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
-      acc += seg;
-    }
-    return trail[trail.length - 1] || { x: 0, y: 0 };
-  }
-  function moveFollowers(now, dt, r) {
-    const gap = 34 * scale() / .6;
-    followers.forEach((f, i) => {
-      if (f.state === 'gone') return;
-      f.t += dt;
-      const tgt = trailAt(gap * (i + 1));
-      const bob = Math.sin(now / 320 + f.ph) * 4;
-      let x = f.x, y = f.y, sc = 1, lift = f.rig ? 0 : 26 * scale() / .6;
-      if (f.state === 'pop') {
-        const k = Math.min(1, f.t / .35); y = f.y - Math.sin(k * Math.PI) * 30; sc = 1 + Math.sin(k * Math.PI) * .5;
-        if (k >= 1) { f.state = 'fly'; f.t = 0; f.sx = f.x; f.sy = f.y; }
-      } else if (f.state === 'fly') {
-        const k = Math.min(1, f.t / .45), e = k * (2 - k);
-        x = f.sx + (tgt.x - f.sx) * e; y = f.sy + (tgt.y - lift - f.sy) * e - Math.sin(k * Math.PI) * 40;
-        f.x = x; f.y = y;
-        if (k >= 1) { f.state = 'follow'; }
-      } else if (f.state === 'follow') {
-        f.x += (tgt.x - f.x) * Math.min(1, dt * 10); f.y += (tgt.y - lift - f.y) * Math.min(1, dt * 10);
-        x = f.x; y = f.y + (f.rig ? 0 : bob);
-        if (f.rig) { f.rig.walking = me.walking; if (Math.abs(tgt.x - f.x) > .8) f.rig.facing = tgt.x < f.x ? -1 : 1; }
-      } else if (f.state === 'deliver') {
-        const k = Math.min(1, f.t / .55), e = k * k;
-        x = f.sx + (f.tx - f.sx) * e; y = f.sy + (f.ty - f.sy) * e - Math.sin(k * Math.PI) * 60; sc = 1 - k * .7;
-        if (k >= 1) { f.state = 'gone'; f.el.remove(); f.done && f.done(); }
-      }
-      f.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;
-      f.el.style.zIndex = 3 + Math.round(y / r.height * 100);
-    });
-  }
-  function clearFollowers() { followers.forEach(f => { f.el.remove(); if (f.rig) f.rig.destroy(); }); followers = []; }
-  /* 과업 완료: 따라오던 물건이 차례로 신에게 날아 들어감 */
-  function deliver() {
-    const r = map.getBoundingClientRect(), gr = godEl.getBoundingClientRect();
-    const tx = gr.left + gr.width / 2 - r.left, ty = gr.top + gr.height * .55 - r.top;
-    const list = followers.filter(f => f.state !== 'gone');
-    return new Promise(res => {
-      if (!list.length) return res();
-      let n = 0;
-      list.forEach((f, i) => setTimeout(() => {
-        f.state = 'deliver'; f.t = 0; f.sx = f.x; f.sy = f.y; f.tx = tx; f.ty = ty;
-        f.done = () => { Snd.tap(); sparkAt(tx, ty, r); if (f.rig) f.rig.destroy(); if (++n === list.length) { god.expr('happy', 1800); setTimeout(res, 450); } };
-      }, i * 180));
-    });
-  }
-  function sparkAt(px, py, r) {
-    for (let k = 0; k < 6; k++) {
-      const s = document.createElement('i'); s.className = 'spark';
-      s.style.left = px / r.width * 100 + '%'; s.style.top = py / r.height * 100 + '%';
-      const a = k / 6 * Math.PI * 2; s.style.setProperty('--dx', Math.cos(a) * 28 + 'px'); s.style.setProperty('--dy', Math.sin(a) * 28 + 'px');
-      $('#itemLayer').appendChild(s); setTimeout(() => s.remove(), 650);
-    }
+  async function enterPlace() {
+    if (busy) return;
+    busy = true; go('task');
+    await Tasks.run(task);
+    clearTaskMarks();
+    stage = n === 1 ? 't1done' : 't2done';
+    go('map'); busy = false;
+    pos = { x: G.map.god.x, y: Math.min(92, G.map.god.y + 14) }; place(meEl, pos);
+    talk();
   }
 
   /* 대화 흐름 */
@@ -343,16 +275,17 @@ const Game = (() => {
     if (busy) return;
     busy = true; target = null; $('#target').hidden = true; talkBtn.hidden = true;
     me.facing = pos.x > G.map.god.x ? -1 : 1;
-    if (stage === 'meet') { god.look('pointer', headOf(meEl)); await say(G.talk1, 'talk1'); startTask(1); }
-    else if (stage === 't1' || stage === 't2') { await say([`아직 ${task.unit}${hasBatchim(task.unit) ? '이' : '가'} 모자라는구나. (${progressText()})`]); }
+    if (stage === 'meet') { await say(G.talk1, 'talk1'); startTask(1); }
+    else if (stage === 'tool') { await say([`먼저 ${task.giver.label} 쪽에서 ${eulReul(ITEMS[task.tool].name)} 얻어 오렴.`]); }
+    else if (stage === 'go') { await say([`표지판을 눌러 '${task.place}'(으)로 가 보렴.`]); }
     else if (stage === 't1done') {
-      await deliver();
-      await say(G.done1, 'done1'); $('#progress').hidden = true; $('#itemLayer').innerHTML = ''; clearFollowers();
+      god.expr('happy', 1800);
+      await say(G.done1, 'done1');
       await playCut(CUTS[G.id].anim1); go('map');
       await say(G.talk2, 'talk2'); startTask(2);
     } else if (stage === 't2done') {
-      await deliver();
-      await say(G.done2, 'done2'); $('#progress').hidden = true; $('#itemLayer').innerHTML = ''; clearFollowers();
+      god.expr('happy', 1800);
+      await say(G.done2, 'done2');
       await playCut(CUTS[G.id].anim2);
       await playCut(CUTS[G.id].final);
       stage = 'end'; busy = false; Ending.show(G); return;
@@ -368,7 +301,6 @@ const Game = (() => {
   function say(lines, vkey) {
     const box = $('#dialog'), txt = $('.d-text', box);
     const face = putRig($('.d-face', box), PORTRAIT[G.id] || G.id, { bust: true, cls: 'fill' });
-    face.look('pointer', headOf(meEl));
     $('.d-name', box).textContent = G.name; box.hidden = false; box.focus();
     return new Promise(res => {
       let li = 0, ci = 0, full = '', timer = 0, voice = null;
@@ -393,13 +325,15 @@ const Game = (() => {
     });
   }
 
-  $('#btnMapQuit').addEventListener('click', () => {
+  function quit() {
     modal(`<h3>메인으로 나갈까요?</h3><p>지금 하던 이야기는 저장되지 않아요. 다음에 신 카드를 고르면 처음부터 시작해요.</p>
       <div class="row"><button class="btn" data-a="no">계속하기</button><button class="btn primary" data-a="yes">메인으로</button></div>`, r => {
       r.querySelector('[data-a=no]').onclick = closeModal;
-      r.querySelector('[data-a=yes]').onclick = () => { closeModal(); busy = false; Voice.stop(); $('#dialog').hidden = true; clearFollowers(); go('main'); };
+      r.querySelector('[data-a=yes]').onclick = () => { closeModal(); busy = false; Voice.stop(); $('#dialog').hidden = true; clearTaskMarks(); Tasks.abort(); go('main'); };
     });
-  });
+  }
+  $('#btnMapQuit').addEventListener('click', quit);
+  $('#btnTkQuit').addEventListener('click', quit);
 
   return { start };
 })();

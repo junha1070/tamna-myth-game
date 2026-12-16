@@ -85,6 +85,21 @@
   </section>
 
   <!-- 2-7. 이야기 애니메이션 -->
+  <section class="screen play task" id="s-task">
+    <header class="map-top">
+      <button class="btn back" type="button" id="btnTkQuit">← 메인으로</button>
+      <p class="todo" id="tkTodo" aria-live="polite"></p>
+      <button class="btn primary next" type="button" id="btnTkNext" disabled>다음 이야기 ▸</button>
+    </header>
+    <div class="map tk" id="tk">
+      <div class="bg-layer" id="tkBg" aria-hidden="true"></div>
+      <div class="tk-layer" id="tkLayer"></div>
+      <p class="tk-place" id="tkPlace"></p>
+      <div class="tk-hud" id="tkHud"></div>
+      <div class="tk-lock" id="tkLock" hidden></div>
+      <div class="tk-talk" id="tkTalk" hidden role="button" tabindex="0"></div>
+    </div>
+  </section>
   <section class="screen anim" id="s-anim">
     <div class="stage" id="stage"></div>
     <div class="anim-ui">
@@ -139,10 +154,14 @@
 </div>
 
 <div class="modal" id="modal" hidden><div class="modal-card" role="dialog" aria-modal="true"><div id="modalBody"></div></div></div>
+<div class="inv" id="inv" hidden></div>
+<div class="getpop" id="getPop" hidden></div>
+<div class="warn" id="warn" hidden role="alert"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
 <script src="js/paper.js"></script>
+<script src="js/tasks.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
