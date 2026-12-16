@@ -75,6 +75,21 @@
   .ins .row { margin: 5px 0; font-size: 15px; }
   .ins .row b { display: inline-block; min-width: 3.2em; color: var(--sea); }
   .ins .row.act { background: #f1f8f7; border-radius: 8px; padding: 7px 10px; }
+  /* 응답자 그룹 */
+  .groups h2 { font-size: 22px; margin: 30px 0 4px; }
+  .groups .lead { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .ggrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; margin-top: 14px; }
+  .grp { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; border-top: 6px solid var(--tang); }
+  .grp .gh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .grp .gn { font-size: 18px; font-weight: 800; }
+  .grp .gp { color: var(--tang); font-weight: 800; white-space: nowrap; }
+  .grp .track { background: #f3ead9; border-radius: 6px; height: 8px; margin: 8px 0 10px; }
+  .grp .fill { height: 100%; border-radius: 6px; }
+  .grp h4 { margin: 12px 0 4px; font-size: 14px; color: var(--sea); }
+  .grp ul { margin: 0; padding-left: 18px; font-size: 14.5px; }
+  .grp p { margin: 0; font-size: 14.5px; }
+  .grp .q { color: var(--muted); font-size: 13px; }
+  .gnote { background: #fff4cc; border-radius: 8px; padding: 10px 14px; font-size: 13.5px; color: #5a4600; margin-top: 12px; }
   footer { max-width: 920px; margin: 24px auto 40px; padding: 0 20px; color: var(--muted); font-size: 13px; }
   @media (max-width: 560px) { .hbar { grid-template-columns: 1fr; gap: 3px; } .hbar .lab { margin-top: 6px; } header h1 { font-size: 23px; } }
   @media print { header { background: #1f8a8a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } section.q { break-inside: avoid; } }
@@ -90,6 +105,7 @@
 <main class="wrap">
   <div class="cards" id="kpis"></div>
   <div class="insights" id="insights"></div>
+  <div class="groups" id="groups"></div>
   <div id="sections"></div>
 </main>
 <footer>
@@ -358,6 +374,57 @@ function build() {
     `<h2>핵심 인사이트 5가지</h2><p class="lead">위 문항별 결과에서 뽑은 시사점입니다. (가상 시험 응답 기준이므로 실제 응답으로 다시 확인이 필요합니다)</p>` +
     INS.map((x, i) => `<div class="ins"><div class="badge">${i + 1}</div><div><h3>${esc(x.t)}</h3>
       <div class="row"><b>근거</b>${esc(x.ev)}</div><div class="row act"><b>반영</b>${esc(x.act)}</div></div></div>`).join('');
+
+  /* ---------- 응답자 그룹 (동행 기준 4개) ---------- */
+  const GROUPS = [
+    { name: '나 홀로 탐험가형', q1: ['혼자'] },
+    { name: '둘이 함께 고르는 커플형', q1: ['연인·부부'] },
+    { name: '같이 놀고 공유하는 친구형', q1: ['친구·지인'] },
+    { name: '아이·부모와 함께하는 가족형', q1: ['가족(아이 동반)', '가족(성인 위주)'] }
+  ];
+  const GCOLORS = ['#1f8a8a', '#f28c28', '#f6c945', '#2b2f33'];
+  const EXPECT = '이야기·원작·선택에 대한 기대';          // 불편이 아니라 기대이므로 "걱정·바람"에서는 제외
+  const gdata = GROUPS.map(g => {
+    const idx = RAW.map((r, i) => i).filter(i => g.q1.includes(col(1)[i]));
+    const n = idx.length, gp = x => n ? Math.round(x / n * 100) : 0;
+    const topOf = (c, multi) => Q[c].opts.map(o => ({ label: o, n: idx.filter(i => multi ? col(c)[i].includes(o) : col(c)[i] === o).length })).sort((a, b) => b.n - a.n);
+    const q2 = topOf(2)[0], q8 = topOf(8)[0], q7 = topOf(7)[0];
+    const low3g = idx.filter(i => [Q[3].opts[0], Q[3].opts[1]].includes(col(3)[i])).length;
+    const pos5g = idx.filter(i => [Q[5].opts[3], Q[5].opts[4]].includes(col(5)[i])).length;
+    const f9 = topOf(9, true), top9 = f9.filter(x => x.n === f9[0].n && x.n > 0);
+    // Q10 서술 의견을 주제로 묶어 "가장 큰 걱정·바람" 찾기
+    const th = {};
+    idx.map(i => col(10)[i]).filter(Boolean).forEach(t => {
+      const k = THEMES.find(x => x.exact.includes(t)); const nm = k ? k.name : '기타';
+      (th[nm] = th[nm] || { n: 0, q: {} }).n++; th[nm].q[t] = (th[nm].q[t] || 0) + 1;
+    });
+    const cand = Object.entries(th).filter(([nm]) => nm !== EXPECT).sort((a, b) => b[1].n - a[1].n)[0];
+    const quote = cand ? Object.entries(cand[1].q).sort((a, b) => b[1] - a[1])[0][0] : '';
+    const sub = g.q1.length > 1 ? ' (' + g.q1.map(o => `${o} ${idx.filter(i => col(1)[i] === o).length}명`).join(' · ') + ')' : '';
+    return { name: g.name, n, gp, sub, q2, q8, q7, low3g, pos5g, top9, concern: cand ? { name: cand[0], n: cand[1].n, quote } : null };
+  });
+  const gcard = (g, k) => `<div class="grp" style="border-top-color:${GCOLORS[k]}">
+      <div class="gh"><span class="gn">${esc(g.name)}</span><span class="gp">${g.n}명 · ${P(g.n)}%</span></div>
+      <div class="track"><div class="fill" style="width:${P(g.n)}%;background:${GCOLORS[k]}"></div></div>
+      <h4>주요 특징</h4>
+      <ul>
+        <li>동행: ${esc(GROUPS[k].q1.join('·'))}${esc(g.sub)}</li>
+        <li>최근 3년 방문: 「${esc(g.q2.label)}」이 가장 많음 (${g.q2.n}명, 그룹의 ${g.gp(g.q2.n)}%)</li>
+        <li>신화 인지: 모르거나 이름만 아는 비율 ${g.gp(g.low3g)}%</li>
+        <li>게임 이용 의향(해 보고 싶다 이상): ${g.gp(g.pos5g)}%</li>
+        <li>선호 스토리: 「${esc(g.q8.label)}」 ${g.q8.n}명 / 과업 의견 최다: 「${esc(g.q7.label)}」 ${g.q7.n}명</li>
+      </ul>
+      <h4>가장 큰 걱정·바람 <span class="q">(Q10 서술 답변 기준)</span></h4>
+      <p>${g.concern ? `${esc(g.concern.name)} (${g.concern.n}명) — <span class="q">“${esc(g.concern.quote)}”</span>` : '뚜렷하게 모인 의견이 없음'}</p>
+      <h4>가장 원하는 기능 <span class="q">(Q9)</span></h4>
+      <p>${g.top9.length ? g.top9.map(x => `「${esc(x.label)}」`).join(' · ') + ` — ${g.top9.length > 1 ? '공동 1위, 각 ' : ''}${g.top9[0].n}명(${g.gp(g.top9[0].n)}%)` : '-'}</p>
+    </div>`;
+  document.getElementById('groups').innerHTML =
+    `<h2>응답자 대표 그룹 ${gdata.length}가지</h2>
+     <p class="lead">동행 유형과 응답 경향이 비슷한 사람끼리 묶었습니다. 그룹 크기는 전체 응답자 대비 비율입니다.</p>
+     ${stack(gdata.map(g => ({ label: g.name, n: g.n })), GCOLORS)}
+     <div class="ggrid">${gdata.map((g, k) => gcard(g, k)).join('')}</div>
+     <div class="gnote"><b>참고</b> 이 설문에는 연령·이동 수단·불편 항목을 묻는 문항이 없어 그룹 기준에서 뺐습니다. 대신 설문에 있는 동행·방문 횟수·신화 인지도·이용 의향 등으로 특징을 정리했고, “불편” 자리에는 Q10 서술 답변에서 가장 많이 나온 걱정·바람을 넣었습니다(이야기에 대한 기대는 제외). 그룹당 응답이 ${Math.min(...gdata.map(g => g.n))}~${Math.max(...gdata.map(g => g.n))}명으로 적고 가상 시험 응답 기준이라 참고용입니다.</div>`;
 }
 build();
 </script>
