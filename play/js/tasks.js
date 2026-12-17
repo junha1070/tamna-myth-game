@@ -26,7 +26,7 @@ const TUNE = {
   // 자청비 ② 오곡 씨앗
   dropReach: 13,         // 주머니·버리는 곳에 놓였다고 보는 거리
   // 삼성신화 ① 뗏목 타고 석함 건지기
-  raftDist: 260,         // 석함까지 처음 거리(m)
+  raftDist: 173,         // 석함까지 처음 거리(m)
   raftAdvance: 9,        // 1초에 줄어드는 거리(m)
   raftSpeed: 34,         // 파도·쓰레기가 다가오는 빠르기
   raftEvery: 1.15,       // 쓰레기·빈 상자가 오는 간격(초)
@@ -43,8 +43,13 @@ const TUNE = {
   weaveTaps: 6, flagTurnMs: 1700, flagRightRate: .35,
   // 백주또 ① 아이들
   kidSpeed: 46, kidFlee: 22, kidCatch: 6.5, kidLimit: 3, yeotMs: 1500, yeotR: 22, hideMin: 2.5, hideMax: 5,
-  // 백주또 ② 점심
-  ringR: 10, ringSec: 24, graceMs: 450
+  // 백주또 ② 바구니 균형 잡기
+  balSec: 30,            // 밭까지 걷는 시간(초)
+  balTorque: 150,        // ◀ ▶를 누를 때 바로잡는 힘
+  balUnstable: 1.7,      // 가만히 두면 더 기우는 정도
+  balGust: 95,           // 바람이 미는 힘
+  balBump: 55,           // 돌부리를 밟을 때 휘청하는 정도
+  balSpill: 38           // 이만큼(도) 넘게 기울면 쏟아진다
 };
 
 /* 물건: bad가 있으면 버려야 하는 물건이다. bad는 잘못 보관했을 때 신이 하는 말 */
@@ -112,7 +117,7 @@ const TASKS = {
   },
   baekjudo: {
     1: { title: '흩어진 아이들 데려오기', mod: 'kids', tool: 'yeotBasket', giver: { ic: 'tool_yeot', label: '당' }, place: '송당 들판' },
-    2: { title: '소천국에게 점심 나르기', mod: 'lunch', tool: 'lunch', giver: { ic: 'tool_lunch', label: '부엌' }, place: '돌밭길' }
+    2: { title: '바구니 이고 점심 나르기', mod: 'balance', tool: 'lunch', giver: { ic: 'tool_lunch', label: '부엌' }, place: '돌밭길' }
   }
 };
 
@@ -644,7 +649,7 @@ MOD.seeds = T => {
      놓치면 다시 떠내려가 거리가 조금 늘어난다. 빈 상자·쓰레기를 건지면 보따리에서 버려야 한다 */
 MOD.raft = T => {
   T.bg('onpyeong', '온평리 바닷가 (황루알, 연혼포)');
-  T.todo('◀ ▶로 피하고, 파도엔 점프! 석함은 탭해서 건져요');
+  T.todo('◀ ▶로 피하고, 파도엔 점프! 석함은 뗏목으로 닿거나 탭해서 건져요');
   T.el('<i class="w1"></i><i class="w2"></i><i class="w3"></i>', 50, 50, 'rsea');   // 뗏목이 떠 가는 먼바다
   const LANES = [-1, 0, 1], RAFT_Y = 80, TOP = 54, REACH = [64, 84];
   const laneX = (l, y) => 50 + l * 30 * scaleAt(y);
@@ -652,6 +657,7 @@ MOD.raft = T => {
   const raft = T.el('<i class="planks"></i>', 50, RAFT_Y + 4, 'raft');
   const hero = T.sprite(T.heroKey, 50, RAFT_Y + 1, .12);
   const bl = T.el('◀', 15, 92, 'rctl l'), br = T.el('▶', 85, 92, 'rctl r'), bj = T.el('<b>점프</b><small>파도 넘기</small>', 50, 92, 'rctl j');
+  let clock = 0, lastTrash = -9, lastWave = -9, lastChest = -9;
   let lane = 0, rx = 50, air = 0, dist = TUNE.raftDist, speed = TUNE.raftSpeed, objs = [], tTrash = 1.2, tWave = TUNE.raftWaveEvery, chestOut = false, busy = false, done = false, hintOn = false;
   const prog = () => {
     const left = Math.max(0, Math.round(dist));
@@ -671,16 +677,18 @@ MOD.raft = T => {
   }
   function steer(d) { if (done) return; lane = Math.max(-1, Math.min(1, lane + d)); T.S.tone([520], .04, 'sine', .04); }
   function jump() { if (done || air > 0) return; air = TUNE.raftAir; T.S.tone([392, 587], .08, 'triangle', .06); }
-  async function hook(o) {
+  async function hook(o, body) {
     if (busy || done) return;
-    const near = o.y >= REACH[0] && o.y <= REACH[1] && Math.abs(o.l - lane) <= 1;
+    const near = body || o.y >= REACH[0] && o.y <= REACH[1] && Math.abs(o.l - lane) <= 1;
     if (!near) { T.toast('아직 갈고리가 닿지 않아요! 뗏목 바로 앞에 오면 눌러요'); T.mistake('far'); return; }
     busy = true; T.S.splash(); o.e.remove(); objs = objs.filter(x => x !== o);
-    const line = T.el('', 0, 0, 'hookline'); const hx = rx, hy = RAFT_Y - 8, ox = laneX(o.l, o.y);
-    line.style.left = hx + '%'; line.style.top = hy + '%';
-    line.style.width = Math.hypot((ox - hx) * T.W() / 100, (o.y - hy) * T.H() / 100) + 'px';
-    line.style.transform = `rotate(${Math.atan2((o.y - hy) * T.H(), (ox - hx) * T.W())}rad)`;
-    await T.wait(320); line.remove();
+    if (!body) {
+      const line = T.el('', 0, 0, 'hookline'); const hx = rx, hy = RAFT_Y - 8, ox = laneX(o.l, o.y);
+      line.style.left = hx + '%'; line.style.top = hy + '%';
+      line.style.width = Math.hypot((ox - hx) * T.W() / 100, (o.y - hy) * T.H() / 100) + 'px';
+      line.style.transform = `rotate(${Math.atan2((o.y - hy) * T.H(), (ox - hx) * T.W())}rad)`;
+      await T.wait(320); line.remove();
+    } else T.spark(rx, RAFT_Y - 8, 10);
     if (o.kind === 'chest') chestOut = false;
     await T.get(o.id, 1, o.kind === 'chest' ? { note: '단단한 돌 상자예요. 안에서 무언가 움직여요!' } : {});
     busy = false;
@@ -719,14 +727,18 @@ MOD.raft = T => {
     T.place(raft, rx, RAFT_Y + 4 - lift); hero.set(rx, RAFT_Y + 1 - lift);
     if (done) return;
     // 거리와 빠르기: 가까워질수록 빨라진다
-    if (!chestOut) { dist -= dt * TUNE.raftAdvance; if (dist <= 0) { dist = 0; chestOut = true; spawn('chest', T.pick(LANES)); } }
+    clock += dt;
+    // 석함·쓰레기·큰 파도는 시간 간격을 두고 내보내서 서로 겹쳐 나오지 않게 한다
+    if (!chestOut) { dist -= dt * TUNE.raftAdvance; if (dist <= 0) { dist = 0; tTrash = Math.max(tTrash, .3); tWave = Math.max(tWave, .3); if (clock - lastTrash > .9 && clock - lastWave > .9) { chestOut = true; lastChest = clock; spawn('chest', T.pick(LANES)); } } }
     const sp = speed * (1 + (1 - dist / TUNE.raftDist) * .6);
     tTrash -= dt; tWave -= dt;
-    if (tTrash <= 0) {
-      tTrash = T.rnd(TUNE.raftEvery * .7, TUNE.raftEvery * 1.2);
+    if (tTrash <= 0 && (clock - lastWave < .7 || clock - lastChest < .9)) tTrash = .15;
+    else if (tTrash <= 0) {
+      lastTrash = clock; tTrash = T.rnd(TUNE.raftEvery * .7, TUNE.raftEvery * 1.2);
       const free = T.pick(LANES); LANES.filter(l => l !== free && Math.random() < (dist < TUNE.raftDist * .5 ? .6 : .4)).forEach(l => spawn(Math.random() < .3 ? 'emptyBox' : 'driftTrash', l));
     }
-    if (tWave <= 0) { tWave = T.rnd(TUNE.raftWaveEvery * .7, TUNE.raftWaveEvery * 1.2); spawn('wave', 0); }
+    if (tWave <= 0 && (clock - lastTrash < .7 || clock - lastChest < .9)) tWave = .15;
+    else if (tWave <= 0) { lastWave = clock; tWave = T.rnd(TUNE.raftWaveEvery * .7, TUNE.raftWaveEvery * 1.2); spawn('wave', 0); }
     objs.forEach(o => {
       o.y += sp * dt * scaleAt(o.y) * 1.25;
       const s = scaleAt(o.y);
@@ -734,7 +746,8 @@ MOD.raft = T => {
       else { T.place(o.e, laneX(o.l, o.y), o.y); o.e.style.setProperty('--s', s); o.e.classList.toggle('in', o.y >= REACH[0] && o.y <= REACH[1] && Math.abs(o.l - lane) <= 1); }
       // 부딪힘
       if (!o.hit && o.y >= RAFT_Y - 4 && o.y <= RAFT_Y + 2) {
-        if (o.kind === 'wave') { o.hit = true; if (air <= 0) knock('큰 파도에 휩쓸렸다! 파도가 흰 줄에 닿을 때 점프해야 해.', TUNE.raftBack); else T.spark(rx, RAFT_Y - 6, 6); }
+        if (o.kind === 'chest') { if (o.l === lane) { o.hit = true; hook(o, true); } }
+        else if (o.kind === 'wave') { o.hit = true; if (air <= 0) knock('큰 파도에 휩쓸렸다! 파도가 흰 줄에 닿을 때 점프해야 해.', TUNE.raftBack); else T.spark(rx, RAFT_Y - 6, 6); }
         else if (o.l === lane && o.kind !== 'chest') { o.hit = true; knock(`${ITEMS[o.id].name}에 부딪혔다! ◀ ▶로 비켜 가자.`, TUNE.raftBack * .7); }
       }
       if (o.y > 100) { o.gone = true; o.e.remove(); if (o.kind === 'chest') { chestOut = false; dist = TUNE.raftDist * .15; T.toast('석함이 떠내려갔어요! 다시 쫓아가요'); T.mistake('miss'); } }
@@ -850,6 +863,7 @@ MOD.archery = T => {
 MOD.rhythm = T => {
   T.bg('haenyeo', '귀덕리 복덕개');
   T.todo('앞사람 동작을 보고, 8번(나) 불빛이 켜질 때 맞는 버튼을 눌러요');
+  T.el('<i class="s1"></i><i class="s2"></i>', 50, 50, 'rsand');   // 해녀들이 선 평평한 모래밭(울퉁불퉁한 바위를 가린다)
   const B = 60 / TUNE.bpm, BAR = B * 8, WIN = TUNE.beatWin, NEED = TUNE.rhythmNeed;
   const SEEDS = ['seaweedSeed', 'conchSeed', 'abaloneSeed'];
   const EASY = ['JJJJ', 'HHHH', 'JHJH', 'HJHJ'];
@@ -857,8 +871,8 @@ MOD.rhythm = T => {
   const XS = [7, 19, 31, 43, 55, 67, 79, 92], ROW = 66, LAMP = 44;
   const actors = XS.map((x, i) => i < 7 ? T.sprite('npc_haenyeo', x, ROW, .12) : T.sprite(T.heroKey, x, ROW, .13));
   const lamps = XS.map((x, i) => T.el(i < 7 ? String(i + 1) : '나', x, LAMP, 'lamp' + (i === 7 ? ' me' : '')));
-  const b1 = T.el('<b>①</b><span>폴짝</span><small>작게 점프</small>', 27, 88, 'rbtn j');
-  const b2 = T.el('<b>②</b><span>빙글 점프</span><small>높이 뛰며 돌기</small>', 73, 88, 'rbtn h');
+  const b1 = T.el('<span>폴짝</span>', 27, 88, 'rbtn j');
+  const b2 = T.el('<span>빙글 점프</span>', 73, 88, 'rbtn h');
   const big = T.el('', 50, 22, 'rcount');
   ['seaweedSeed', 'conchSeed', 'abaloneSeed'].forEach(id => T.inv.add(id, 3));
   const pats = [];
@@ -907,7 +921,7 @@ MOD.rhythm = T => {
     if (Math.abs(t - target) > WIN || m < 0) { fail('박자가 어긋났구나. 8번 불빛이 켜지는 순간에 눌러 다오.'); return; }
     if (answered === m) return;
     answered = m;
-    if (actOf(m, 7) !== kind) { fail(`앞사람들을 잘 보렴. 이번엔 ${actOf(m, 7) === 'J' ? '① 폴짝이었' : '② 빙글 점프였'}단다.`); return; }
+    if (actOf(m, 7) !== kind) { fail(`앞사람들을 잘 보렴. 이번엔 ${actOf(m, 7) === 'J' ? '폴짝이었' : '빙글 점프였'}단다.`); return; }
     toss(7, m); streak++; best = Math.max(best, streak); T.Snd.pick(); T.spark(XS[7], ROW - 14, 6); prog();
     if (streak >= NEED) {
       done = true; lamps.forEach(l => l.classList.remove('on'));
@@ -997,8 +1011,8 @@ MOD.boat = T => {
     await T.say([daughter ? '올해는 딸을 데려왔단다. 그래서 바람이 많이 불 거야.' : '올해는 며느리를 데려왔단다. 그래서 비가 많이 올 거야.', '깃발이 우도 쪽으로 날릴 때 배를 띄워 다오.']);
     T.todo('깃발이 우도 쪽(오른쪽)으로 날릴 때 짚배를 탭해요');
     T.sprite(T.heroKey, 28, 90, .15);
-    T.el(T.icon('strawBoat'), 50, 74, 'boat tap');
-    T.el('<span>우도 ➜</span>', 88, 30, 'udo');
+    T.el(T.icon('strawBoat'), 34, 20, 'boat tap');   // 바다(그림 위쪽)에 띄운 짚배
+    T.el('<span>우도 ➜</span>', 82, 15, 'udo');
     flagEl = T.el('<i class="pole"></i><i class="cloth"></i>', 72, 58, 'windflag-map');
     phase = 3; dir = 1; flagT = 0; setFlag(); T.tick(flagTick);
   }
@@ -1136,52 +1150,82 @@ MOD.kids = T => {
   startStage();
 };
 
-/* 【백주또 ② 소천국에게 점심 나르기】 돌밭길을 지나는 동안 움직이는 원 안에 커서·손가락을 계속 둔다.
-   원 밖으로 나가면 국이 쏟아져 처음부터 다시. 길에서 줍는 상한 반찬, 흙 묻은 떡은 버린다 */
-MOD.lunch = T => {
+/* 【백주또 ② 점심 바구니 이고 균형 잡기】 머리에 인 점심 바구니가 저절로 기울어진다.
+   ◀ ▶(PC는 ←/→, A/D)를 누르고 있으면 그쪽으로 바로잡는다. 길을 걷는 동안 돌부리를 밟으면 휘청하고,
+   옆에서 바람(💨)이 불어오면 한동안 한쪽으로 밀린다. 바구니가 TUNE.balSpill도 넘게 기울면 쏟아져
+   마지막 깃발(🚩)로 돌아간다. 길에서 줍는 상한 반찬, 흙 묻은 떡은 보따리에서 버린다 */
+MOD.balance = T => {
   T.bg('stonePath', '돌밭길');
-  T.todo('원 안에 손가락(커서)을 올려 두면 출발해요. 원을 놓치지 마요!');
-  const PATH = [[50, 92], [30, 76], [62, 62], [34, 46], [60, 30], [50, 14]];
+  T.todo('바구니가 기울면 ◀ ▶를 꾹 눌러 바로잡아요. 바람과 돌부리를 조심!');
+  const PATH = [[50, 80], [30, 68], [62, 56], [34, 43], [60, 30], [50, 17]];
   const segs = []; let L = 0;
   for (let i = 1; i < PATH.length; i++) { const a = PATH[i - 1], b = PATH[i], d = Math.hypot((b[0] - a[0]) * 0.56, b[1] - a[1]); segs.push({ a, b, d, s: L }); L += d; }
   const at = s => { s = Math.max(0, Math.min(1, s)) * L; const g = segs.find(o => s <= o.s + o.d) || segs[segs.length - 1]; const k = (s - g.s) / g.d; return { x: g.a[0] + (g.b[0] - g.a[0]) * k, y: g.a[1] + (g.b[1] - g.a[1]) * k }; };
-  const ring = T.el(`<span class="bowl">${T.icon('tool_lunch')}</span>`, 50, 92, 'ring');
-  const hero = T.sprite(T.heroKey, 50, 96, .13);
-  const drops = [{ id: 'dirtyTteok', s: .3 }, { id: 'spoiledSide', s: .62 }];
-  drops.forEach(o => { const p = at(o.s); o.e = T.el(T.icon(ITEMS[o.id].ic), p.x + 7, p.y, 'roadItem'); });
-  let s = 0, waiting = true, outT = 0, cursor = null, big = false, done = false, busy = false;
-  const R = () => TUNE.ringR * (big ? 1.4 : 1);
-  ring.style.setProperty('--r', R() * 2 + 'vw');
-  const prog = () => T.hud(`<div class="hud-chip">🍲 ${waiting ? '원 안에 올려 두면 출발' : '조심조심…'} ${Math.round(s * 100)}%</div>`);
-  T.hint(() => { big = true; ring.classList.add('hint'); });
+  const CHECK = [0, .34, .67];
+  CHECK.slice(1).forEach(c => { const p = at(c); T.el('🚩', p.x + 6, p.y - 2, 'bflag'); });
+  const BUMPS = [.12, .24, .41, .5, .6, .77, .86, .93];
+  const bumps = BUMPS.map(b => { const p = at(b); return { s: b, e: T.el(T.icon('rock'), p.x, p.y + 2, 'bbump') }; });
+  const drops = [{ id: 'dirtyTteok', s: .3 }, { id: 'spoiledSide', s: .72 }];
+  drops.forEach(o => { const p = at(o.s); o.e = T.el(T.icon(ITEMS[o.id].ic), p.x + 8, p.y, 'roadItem'); });
+  const hero = T.sprite(T.heroKey, 50, 84, .13);
+  const basket = T.el(`<span>${T.icon('tool_lunch')}</span>`, 50, 70, 'bbasket');
+  const gauge = T.el('<i class="arc"></i><i class="needle"></i><b>기울기</b>', 50, 91, 'bgauge');
+  const bl = T.el('◀', 14, 91, 'rctl l'), br = T.el('▶', 86, 91, 'rctl r');
+  const gustEl = T.el('', 50, 50, 'bgust'); gustEl.hidden = true;
+  let s = 0, th = 0, om = 0, left = false, right = false, gust = null, gustIn = T.rnd(3, 5), easy = false, done = false, busy = false, wait = 1.2, spills = 0;
+  const prog = () => T.hud(`<div class="hud-chip">🧺 소천국의 밭까지 ${Math.round(s * 100)}%</div><div class="hud-chip">🚩 ${CHECK.filter(c => c > 0 && s >= c).length} / 2</div>`);
+  T.hint(() => { easy = true; T.toast('💡 바구니가 기우는 반대쪽을 미리 눌러 줘요. 이제 조금 천천히 걸어요'); });
+  const press = (d, on) => { if (d < 0) left = on; else right = on; (d < 0 ? bl : br).classList.toggle('press', on); };
   T.ptr({
-    down(p) { cursor = p; }, move(p) { cursor = p; }, hover(p) { cursor = p; },
-    up(p) { if (p && p.type !== 'mouse') cursor = null; }, leave() { cursor = null; }
+    down(p, t) { const c = t.closest && t.closest('.rctl'); if (c) press(c === bl ? -1 : 1, true); else if (p.y > 60) press(p.x < 50 ? -1 : 1, true); },
+    up() { press(-1, false); press(1, false); }
   });
-  function sizeRing() { const px = R() / 100 * T.W() * 2; ring.style.width = ring.style.height = px + 'px'; }
+  const kd = e => { if (['ArrowLeft', 'a', 'A'].includes(e.key)) { e.preventDefault(); press(-1, true); } if (['ArrowRight', 'd', 'D'].includes(e.key)) { e.preventDefault(); press(1, true); } };
+  const ku = e => { if (['ArrowLeft', 'a', 'A'].includes(e.key)) press(-1, false); if (['ArrowRight', 'd', 'D'].includes(e.key)) press(1, false); };
+  document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
+  function spill() {
+    spills++; T.warn('국이 쏟아졌구나! 마지막 깃발에서 다시 가 보렴.'); T.mistake('spill'); T.S.splash();
+    basket.classList.add('fall'); busy = true;
+    setTimeout(() => {
+      basket.classList.remove('fall'); busy = false;
+      s = CHECK.filter(c => c <= s).pop() || 0; th = 0; om = 0; gust = null; gustEl.hidden = true; gustIn = T.rnd(3, 5); wait = 1.2;
+      bumps.forEach(b => { b.hit = b.s < s; }); draw(); prog();
+    }, 1100);
+  }
+  function draw() {
+    const p = at(s); hero.set(p.x, p.y + 4);
+    T.place(basket, p.x, p.y + 4 - 13.4); basket.style.setProperty('--a', th + 'deg');
+    gauge.style.setProperty('--a', Math.max(-1, Math.min(1, th / TUNE.balSpill)) * 70 + 'deg');
+    gauge.classList.toggle('warn', Math.abs(th) > TUNE.balSpill * .65);
+  }
   T.tick(dt => {
     if (done || busy) return;
-    sizeRing();
-    const c = at(s), inside = cursor && Math.hypot((cursor.x - c.x) * T.W() / 100, (cursor.y - c.y) * T.H() / 100) < R() / 100 * T.W();
-    ring.classList.toggle('out', !inside && !waiting);
-    if (waiting) { if (inside) { waiting = false; T.toast('출발!'); } prog(); return; }
-    if (!inside) {
-      outT += dt * 1000;
-      if (outT > TUNE.graceMs) {
-        T.warn('국이 쏟아졌구나! 부엌에 가서 국을 다시 받아 오렴.'); T.mistake('spill'); T.S.splash();
-        s = 0; waiting = true; outT = 0; const p = at(0); T.place(ring, p.x, p.y); hero.set(p.x, p.y + 4); prog(); return;
-      }
-    } else outT = 0;
-    // 속도가 일정하지 않다: 빨라졌다 느려졌다
-    const v = (1 / TUNE.ringSec) * (big ? .75 : 1) * (0.75 + 0.5 * Math.sin(s * 19));
-    s = Math.min(1, s + v * dt);
-    const p = at(s); T.place(ring, p.x, p.y);
-    hero.rig.walking = true; hero.rig.facing = (at(s + .01).x - p.x) < 0 ? -1 : 1; hero.set(p.x, p.y + 4);
-    const d = drops.find(o => !o.got && s >= o.s);
-    if (d) {
-      d.got = true; d.e.remove(); busy = true; hero.rig.walking = false;
-      T.get(d.id).then(() => { busy = false; waiting = true; T.toast('다시 원 안에 올려 두면 이어서 가요'); });
+    // 바람: 예고(💨) 뒤에 한동안 한쪽으로 민다
+    gustIn -= dt;
+    if (!gust && gustIn <= 0) { const d = Math.random() < .5 ? -1 : 1; gust = { d, warn: .9, t: T.rnd(1.2, 2) }; gustEl.hidden = false; gustEl.textContent = d > 0 ? '💨 바람 ➜' : '⬅ 바람 💨'; }
+    let push = 0;
+    if (gust) {
+      const p = at(s); T.place(gustEl, gust.d > 0 ? 18 : 82, p.y - 12);
+      if (gust.warn > 0) gust.warn -= dt;
+      else { push = gust.d * TUNE.balGust * (easy ? .7 : 1); gust.t -= dt; gustEl.classList.add('on'); if (gust.t <= 0) { gust = null; gustEl.hidden = true; gustEl.classList.remove('on'); gustIn = T.rnd(2.4, 4.2) * (easy ? 1.3 : 1); } }
     }
+    // 기울기: 가만히 두면 점점 더 기운다. 누르는 쪽으로 바로잡는다
+    const ctl = (right ? 1 : 0) - (left ? 1 : 0);
+    om += (th * TUNE.balUnstable + push + T.rnd(-40, 40) - ctl * TUNE.balTorque) * dt;
+    om *= Math.max(0, 1 - 1.3 * dt);
+    th += om * dt;
+    if (Math.abs(th) > TUNE.balSpill) { draw(); spill(); return; }
+    // 걷기 (처음과 깃발에서 다시 시작할 때는 잠깐 서 있다)
+    if (wait > 0) { wait -= dt; hero.rig.walking = false; }
+    else {
+      s = Math.min(1, s + dt / TUNE.balSec * (easy ? .8 : 1));
+      hero.rig.walking = true; hero.rig.facing = (at(s + .01).x - at(s).x) < 0 ? -1 : 1;
+      const b = bumps.find(o => !o.hit && s >= o.s);
+      if (b) { b.hit = true; om += (Math.random() < .5 ? -1 : 1) * TUNE.balBump * (easy ? .7 : 1); T.S.tone([180], .08, 'square', .06); b.e.classList.add('kick'); setTimeout(() => b.e.classList.remove('kick'), 400); }
+      const d = drops.find(o => !o.got && s >= o.s);
+      if (d) { d.got = true; d.e.remove(); busy = true; hero.rig.walking = false; T.get(d.id).then(() => { busy = false; wait = .8; }); }
+    }
+    draw();
     if (s >= 1) arrive();
     prog();
   });
@@ -1191,7 +1235,9 @@ MOD.lunch = T => {
     const so = T.sprite('npc_socheon', 56, 62, .22); so.rig.pose('wave');
     T.sprite(T.heroKey, 34, 84, .15);
     T.el(T.icon('tool_lunch'), 44, 72, 'gift');
-    T.done('소천국에게 점심을 전했어요!');
+    T.done(spills ? '소천국에게 점심을 전했어요!' : '한 번도 안 쏟고 점심을 전했어요!');
   }
-  prog();
+  draw(); prog();
+  return () => { document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); };
 };
+

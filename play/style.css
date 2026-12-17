@@ -465,7 +465,7 @@ img.ico { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(1p
 .ob.straw img.ico { width: 120px; height: 120px; }
 .ob.straw.dig { animation: digShake .3s ease; }
 .ob.boat img.ico { width: 150px; height: 150px; animation: bob 2s ease-in-out infinite; }
-.ob.boat.sail { transition: left 1.6s ease-in, top 1.6s ease-in, transform 1.6s; left: 120% !important; top: 40% !important; transform: translate(-50%, -50%) scale(.5); }
+.ob.boat.sail { transition: left 1.6s ease-in, top 1.6s ease-in, transform 1.6s; left: 118% !important; top: 8% !important; transform: translate(-50%, -50%) scale(.4); }
 .ob.udo { padding: 6px 12px; border-radius: 999px; background: rgba(255, 250, 238, .94); color: #2a2418; font-weight: 900; font-size: 15px; line-height: 1.2; }
 .ob.windflag-map { width: 10px; height: 120px; transform: translate(-50%, -100%); }
 .windflag-map .pole { position: absolute; left: 3px; bottom: 0; width: 5px; height: 120px; background: #6b4a26; border-radius: 3px; }
@@ -716,3 +716,35 @@ html.pc .screen.play .map { top: 0; bottom: 0; }
 html.pc .screen.play .map-top .todo { flex: none; }
 html.pc #map, html.pc .has-inv #map, html.pc #s-task .map.tk { top: 0; bottom: 0; height: auto; }
 
+
+/* 영등할망 ① 리듬: 해녀들이 선 자리를 평평한 모래밭으로 (버튼 글자는 하나만) */
+.ob.rsand { left: 0 !important; top: 34% !important; width: 100%; height: 66%; transform: none; z-index: 5 !important; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(255, 255, 255, .35), transparent 40%),
+    radial-gradient(ellipse at 80% 70%, rgba(200, 170, 120, .18), transparent 45%),
+    linear-gradient(180deg, #f3e6c8 0%, #ecdcb8 40%, #e4d0a6 100%);
+  border-top: 3px solid rgba(255, 255, 255, .85); box-shadow: 0 -10px 18px rgba(80, 140, 160, .25); }
+.ob.rsand::before { content: ""; position: absolute; left: -5%; right: -5%; top: -10px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .75); filter: blur(2px); animation: rsandFoam 3.6s ease-in-out infinite alternate; }
+.ob.rsand i { position: absolute; left: 0; right: 0; height: 2px; background: repeating-linear-gradient(90deg, rgba(185, 154, 108, .35) 0 18px, transparent 18px 34px); }
+.ob.rsand .s1 { top: 28%; } .ob.rsand .s2 { top: 62%; transform: translateX(14px); }
+@keyframes rsandFoam { from { transform: translateY(0); } to { transform: translateY(5px); } }
+.ob.rbtn { gap: 0; min-height: 84px; }
+.ob.rbtn span { font-size: 22px; }
+
+/* 백주또 ② 바구니 균형 잡기 */
+.ob.bbasket { z-index: 140 !important; pointer-events: none; transform: translate(-50%, -100%) rotate(var(--a, 0deg)); transform-origin: 50% 100%; }
+.ob.bbasket img.ico { width: 58px; height: 58px; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .35)); }
+.ob.bbasket.fall { transition: transform .9s ease-in, opacity .9s; transform: translate(-50%, 40%) rotate(calc(var(--a, 0deg) * 3)); opacity: 0; }
+.ob.bgauge { width: 150px; height: 82px; transform: translate(-50%, -50%); z-index: 150 !important; pointer-events: none; }
+.ob.bgauge .arc { position: absolute; left: 0; right: 0; top: 0; height: 150px; border-radius: 50%; background: conic-gradient(from -90deg at 50% 50%, #e2543a 0 22deg, #f3c34a 22deg 52deg, #7fd6b0 52deg 128deg, #f3c34a 128deg 158deg, #e2543a 158deg 180deg, transparent 180deg); -webkit-mask: radial-gradient(circle at 50% 50%, transparent 52px, #000 53px); mask: radial-gradient(circle at 50% 50%, transparent 52px, #000 53px); clip-path: inset(0 0 50% 0); box-shadow: 0 0 0 2px #fffaf0; }
+.ob.bgauge .needle { position: absolute; left: 50%; bottom: 6px; width: 4px; height: 66px; margin-left: -2px; border-radius: 2px; background: #3a2c18; transform-origin: 50% 100%; transform: rotate(var(--a, 0deg)); transition: transform .05s linear; }
+.ob.bgauge b { position: absolute; left: 0; right: 0; bottom: -16px; text-align: center; font-size: 12px; font-weight: 900; color: #3a2c18; line-height: 1; text-shadow: 0 0 4px #fff, 0 0 4px #fff; }
+.ob.bgauge::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #3a2c18; }
+.ob.bgauge.warn .needle { background: #e2543a; }
+.ob.bgust { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .9); color: #2a5a78; font-weight: 900; font-size: 15px; line-height: 1.2; white-space: nowrap; z-index: 145 !important; animation: bgustBlink .3s steps(2) infinite; pointer-events: none; }
+.ob.bgust.on { animation: none; background: #dff2ff; box-shadow: 0 0 0 3px #7ab8e0; }
+@keyframes bgustBlink { 50% { opacity: .35; } }
+.ob.bbump img.ico { width: 34px; height: 34px; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .35)); }
+.ob.bbump.kick { animation: bkick .4s ease-out; }
+@keyframes bkick { 40% { transform: translate(-50%, -80%) rotate(18deg); } }
+.ob.bflag { font-size: 24px; line-height: 1; pointer-events: none; }

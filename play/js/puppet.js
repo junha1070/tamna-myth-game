@@ -99,8 +99,7 @@ const Puppet = (() => {
     const hero = A('hero', -26, 84, 22, [{ t: .5, d: 3.6, to: [34, 84], walk: 1, ease: 'ease-out' }, { t: 4.2, d: .6, hop: 1 }]);
     return { bg: 'garden', actors: [
       lying(80, 82), jc, hero,
-      ...['ic:flower_white', 'ic:flower_pink', 'ic:flower_red', 'ic:flower_blue'].map((f, i) => carry(f, jc, 4 + (i % 2) * 4, 6, { z: 20 + i, x: jc.x - 6 + i * 4 })),
-      label('정수남!', 80, 52, 4.2, { cls: 'warm' })
+      ...['ic:flower_white', 'ic:flower_pink', 'ic:flower_red', 'ic:flower_blue'].map((f, i) => carry(f, jc, 4 + (i % 2) * 4, 6, { z: 20 + i, x: jc.x - 6 + i * 4 }))
     ] };
   };
   S.jacheongbi_a1_1 = () => {
@@ -134,9 +133,9 @@ const Puppet = (() => {
     ] };
   };
   S.jacheongbi_f_1 = () => ({ bg: 'farm', actors: [
-    grow('sp:npc_officer', 20, 70, 30, .4), label('상세경', 20, 34, .9),
-    grow('sp:jacheongbi', 50, 74, 36, 2.2), label('중세경', 50, 32, 2.7),
-    grow('sp:npc_smith', 80, 70, 30, 4), label('하세경', 80, 34, 4.5),
+    grow('sp:npc_officer', 20, 70, 30, .4),
+    grow('sp:jacheongbi', 50, 74, 36, 2.2),
+    grow('sp:npc_smith', 80, 70, 30, 4),
     glow(50, 70, 60, 2.4),
     A('hero', 12, 92, 18, [{ t: 5.6, d: 1.2, hop: 2 }], { z: 30 })
   ] });
@@ -150,17 +149,16 @@ const Puppet = (() => {
   /* 삼성신화 */
   const trio = (x, y, h = 30, steps = [], more = {}) => A('sp:samsin', x, y, h, steps, more);
   S.samsin_a1_1 = () => ({ bg: 'onpyeong', actors: [
-    A('ic:stoneChest', 108, 54, 12, [{ t: .2, d: 4.4, to: [62, 74], s: 1.5, ease: 'ease-out' }, { t: 5.6, d: .7, r: 8 }, { t: 6.3, d: .5, r: -6 }, { t: 6.8, d: .3, r: 0 }], { loop: 'float', z: 8 }),
-    trio(-16, 80, 30, [{ t: 1.4, d: 3, to: [34, 80], walk: 1 }]),
-    A('hero', -24, 86, 20, [{ t: 1.8, d: 3, to: [16, 86], walk: 1 }, { t: 5, d: .6, hop: 1 }], { z: 12 }),
-    pop(62, 66, 7.1, 36, '#fff3c0'),
-    label('두근두근', 62, 50, 5.4)
+    A('ic:stoneChest', -14, 10, 9, [{ t: .2, d: 4.4, to: [30, 38], s: 1.6, ease: 'ease-out' }, { t: 5.6, d: .7, r: 8 }, { t: 6.3, d: .5, r: -6 }, { t: 6.8, d: .3, r: 0 }], { loop: 'float', z: 8 }),
+    trio(116, 80, 30, [{ t: 1.4, d: 3, to: [58, 76], walk: 1, f: -1 }], { f: -1 }),
+    A('hero', 124, 88, 20, [{ t: 1.8, d: 3, to: [84, 88], walk: 1, f: -1 }, { t: 5, d: .6, hop: 1 }], { z: 12 }),
+    pop(30, 32, 7.1, 30, '#fff3c0'),
+    label('두근두근', 46, 22, 5.4)
   ] });
   S.samsin_a1_2 = () => ({ bg: 'onpyeong', actors: [
     A('ic:stoneChest', 50, 82, 18, [{ t: .2, d: .3, r: 6 }, { t: .5, d: .3, r: -6 }, { t: .8, d: .2, r: 0 }], { z: 6 }),
     pop(50, 72, 1, 50, '#fff7cc'),
     A('sp:npc_princess', 50, 76, 30, [{ t: 1.1, d: .01, o: 1 }, { t: 1.1, d: 1.4, to: [50, 66], arc: 20, s: 1, ease: 'ease-out' }], { o: 0, s: .2, z: 10, loop: 'sway' }),
-    label('세 공주', 50, 26, 2.4),
     A('ic:calf', 50, 76, 10, [{ t: 3.2, d: .01, o: 1 }, { t: 3.2, d: .9, to: [18, 90], arc: 14, s: 1 }], { o: 0, s: .4, z: 14, loop: 'hop' }),
     A('ic:foal', 50, 76, 11, [{ t: 3.6, d: .01, o: 1 }, { t: 3.6, d: .9, to: [82, 90], arc: 14, s: 1 }], { o: 0, s: .4, z: 14, loop: 'hop' }),
     ...toss(['ic:seed_millet', 'ic:seed_barley', 'ic:seed_bean', 'ic:seed_redbean', 'ic:seed_rice'], [50, 74], [[36, 92], [44, 94], [56, 94], [64, 92], [50, 96]], 4.2, .2, { h: 4, arc: 24, stay: 1 }),
@@ -171,7 +169,6 @@ const Puppet = (() => {
     A('ic:tool_bow', 50, 46, 10, [], { r: -20, z: 12 }),
     ...[1, 3, 5].map((t, i) => A('ic:arrow', 52, 42, 6, [{ t: t - .01, d: .01, o: 1 }, { t, d: 1.1, to: [112, 18 + i * 8], arc: 10, ease: 'ease-in' }], { o: 0, r: 70, z: 13 })),
     ...[1, 3, 5].map(t => ring(52, 40, t, 14, '#fff')),
-    ...['고을나', '양을나', '부을나'].map((n, i) => label(n, 22 + i * 28, 20, 1 + i * 2)),
     A('hero', 78, 86, 22, [], { loop: 'sway' })
   ] });
   S.samsin_a2_2 = () => ({ bg: 'samsaseok', actors: [
@@ -225,7 +222,7 @@ const Puppet = (() => {
     glow(50, 68, 60, 6.2), label('영등굿 상 차림', 50, 26, 6)
   ] });
   S.yeongdeung_a2_2 = () => ({ bg: 'jejuCoast', actors: [
-    A('ic:strawBoat', 40, 80, 13, [{ t: .8, d: 7.4, to: [94, 46], s: .3, ease: 'ease-in' }], { loop: 'float', z: 10 }),
+    A('ic:strawBoat', 30, 19, 11, [{ t: .8, d: 7.4, to: [96, 9], s: .3, ease: 'ease-in' }], { loop: 'float', z: 10 }),
     ...[0, 1, 2, 3].map(i => fx('wind', -10, 30 + i * 12, 30, 1, [{ t: .5 + i * .9, d: .01, o: .8 }, { t: .5 + i * .9, d: 2.4, to: [120, 26 + i * 12], o: 0, ease: 'linear' }], { o: 0, z: 6 })),
     A('hero', 16, 92, 22, [], { loop: 'wave', z: 20 })
   ] });
@@ -269,7 +266,7 @@ const Puppet = (() => {
   };
   S.baekjudo_l_1 = () => ({ bg: 'farm', actors: [
     A('sp:npc_socheon', 66, 80, 32, [{ t: 3, d: .6, r: 6 }, { t: 4.4, d: .6, r: 0 }], { f: -1 }),
-    A('sp:npc_elder', -14, 82, 30, [{ t: .3, d: 2.4, to: [34, 82], walk: 1 }, { t: 2.9, d: .8, r: 8 }, { t: 5.8, d: .8, r: 0, hop: 2 }], { z: 6 }),
+    A('sp:npc_monk', -14, 82, 30, [{ t: .3, d: 2.4, to: [34, 82], walk: 1 }, { t: 2.9, d: .8, r: 8 }, { t: 5.8, d: .8, r: 0, hop: 2 }], { z: 6 }),
     label('배가 고프오…', 32, 38, 2.4, { cls: 'warm' }),
     ...toss(['ic:tool_lunch', 'ic:tteok', 'ic:tangerine'], [62, 58], [[38, 62], [36, 60], [40, 61]], 3.6, .6, { h: 7, arc: 12, stay: 1 }),
     A('hero', 88, 88, 18, [], { loop: 'sway', z: 9 })
