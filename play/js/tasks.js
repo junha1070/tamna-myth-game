@@ -130,7 +130,6 @@ const Tasks = (() => {
   const icon = k => Art.ICON(k);
 
   let ctx = null, ticks = [], raf = 0, last = 0, popOpen = 0, talkOpen = 0, finished = false, resolveRun = null;
-  let curTask = null;
   let miss = {}, onHint = null, onLost = null, onInv = null, invDrag = null, detach = [], modClean = null;
   const inv = new Map();
 
@@ -255,31 +254,8 @@ const Tasks = (() => {
   }
   function mistake(key) {
     miss[key] = (miss[key] || 0) + 1;
-    if (miss[key] >= TUNE.hintAfter) { miss[key] = 0; if (onHint) { onHint(key); fairySay(fairyLine(key), 6500); } }
+    if (miss[key] >= TUNE.hintAfter) { miss[key] = 0; if (onHint) { onHint(key); ctx.toast('💡 힌트! 반짝이는 곳을 보세요'); } }
   }
-
-  /* ---------- 감귤 요정: 같은 실수를 반복하면 나타나 요령을 말해 준다. 누르면 기본 요령 (+ 테스트 때는 물어보기) ---------- */
-  const fairyEl = document.createElement('div');
-  fairyEl.className = 'tk-fairy';
-  fairyEl.innerHTML = '<p class="tf-say" hidden></p><button class="tf-body" type="button" aria-label="감귤 요정에게 힌트 듣기"><i class="tf-wing l"></i><i class="tf-wing r"></i><img src="favicon.svg" alt=""><i class="tf-face"></i></button>';
-  root.appendChild(fairyEl);
-  const fairySayEl = fairyEl.querySelector('.tf-say');
-  function fairyLine(key) {
-    const m = (curTask && FAIRY[curTask.mod]) || {};
-    return m[key] || FAIRY._common[key] || m._ || '반짝이는 곳을 잘 봐!';
-  }
-  function fairySay(text, ms = 5000) {
-    fairySayEl.textContent = text; fairySayEl.hidden = false;
-    fairyEl.classList.remove('pop'); void fairyEl.offsetWidth; fairyEl.classList.add('pop');
-    S.tone([1319, 1760], .08, 'sine', .05);
-    clearTimeout(fairySay.t); fairySay.t = setTimeout(() => { fairySayEl.hidden = true; }, ms);
-  }
-  function fairyHi() { fairySayEl.hidden = true; clearTimeout(fairySay.t); clearTimeout(fairyHi.t); fairyHi.t = setTimeout(() => { if (ctx && ctx.where === 'task') fairySay('막히면 나를 눌러! 🍊', 2600); }, 1400); }
-  fairyEl.querySelector('.tf-body').addEventListener('click', e => {
-    e.stopPropagation(); if (!ctx || !curTask) return;
-    fairySay(fairyLine('_'), 6500);
-    if (window.FairyAsk && FairyAsk.available()) FairyAsk.open({ godId: ctx.god.id, godName: ctx.god.name, taskTitle: curTask.title, mod: curTask.mod, todo: todoEl.textContent, place: curTask.place });
-  });
 
   /* ---------- 신이 과업 중에 하는 말 ---------- */
   function say(lines) {
@@ -407,7 +383,6 @@ const Tasks = (() => {
   function run(task) {
     detach.forEach(f => f()); detach = []; if (modClean) { modClean(); modClean = null; }
     talkEl.hidden = true; popEl.hidden = true; warnEl.hidden = true; popOpen = 0; talkOpen = 0;
-    curTask = task; fairyHi();
     ctx.where = 'task'; finished = false; miss = {}; onHint = onLost = onInv = invDrag = null;
     clearScene(); hudEl.innerHTML = ''; nextBtn.disabled = true; nextBtn.classList.remove('ready');
     root.style.setProperty('--accent', ctx.god.color);
@@ -424,7 +399,6 @@ const Tasks = (() => {
     const r = resolveRun; resolveRun = null; end(); Inv.reset(); Inv.show(false); r();
   });
   function end() {
-    fairySayEl.hidden = true; clearTimeout(fairySay.t); clearTimeout(fairyHi.t);
     cancelAnimationFrame(raf); detach.forEach(f => f()); detach = []; if (modClean) { modClean(); modClean = null; } clearScene();
     talkEl.hidden = true; popEl.hidden = true; warnEl.hidden = true; lockEl.hidden = true; popOpen = 0; talkOpen = 0;
     if (ctx) ctx.where = 'map';
@@ -433,21 +407,6 @@ const Tasks = (() => {
 
   return { begin, run, abort, get, warn, Inv, get busy() { return popOpen > 0; } };
 })();
-
-/* 감귤 요정이 하는 힌트 말. 과업(mod)마다 _ 는 기본 요령, 나머지는 실수 종류별로 같은 실수를 반복할 때 한다 */
-const FAIRY = {
-  _common: { 'keep-bad': '보따리에 나쁜 게 들어 있어! 보따리에서 끌어내 버려 줘.', 'drop-good': '앗, 좋은 걸 버렸어. 다시 구해 오자!' },
-  soil: { _: '흙더미를 탭하면 흙이 나와. 고른 흙만 보관하고, 썩은 흙·돌 섞인 흙은 버려!' },
-  silk: { _: '집마다 명주를 받아 와. 가운데가 찢어진 명주는 쓸 수 없으니 버려야 해.' },
-  flowers: { _: '노래하는 동안만 꾹 눌러 꽃을 따. 🔔 소리가 나면 바로 손을 떼!', caught: '꽃밭지기가 뒤돌면 꽃밭 전체가 다 보여! 딸랑·에헴 소리가 나면 손을 떼고 기다려.' },
-  seeds: { _: '창고에서 오곡 씨앗을 찾아 와. 상한 씨앗은 보따리에서 버리고!', find: '반짝이는 곳을 잘 봐. 숨은 씨앗이 거기 있어!' },
-  raft: { _: '◀ ▶로 쓰레기를 피하고, 큰 파도가 흰 줄에 닿을 때 점프! 석함이 빛나면 탭해.', hit: '파도가 뗏목 앞 흰 점선에 닿는 순간 점프해 봐. 쓰레기는 빈 줄로 피하고!', far: '석함이 뗏목 바로 앞에서 반짝일 때 탭해야 갈고리가 닿아.', miss: '석함을 놓쳤어! 같은 줄이나 옆 줄로 가서 가까이 올 때 탭해.' },
-  archery: { _: '활을 뒤로 끌어 당겼다 놓아. 바람 방향을 보고 반대쪽으로 조금 겨눠!', miss: '바람에 화살이 휘어. 바람이 부는 반대쪽으로 겨눠 봐.', wrong: '표시된 과녁을 맞혀야 해. 반짝이는 과녁을 봐!' },
-  rhythm: { _: '1~4번 해녀 동작이 5~8번에서 똑같이 되풀이돼. 4번째 동작을 기억했다가 8번 불빛에 눌러!', beat: '8번(나) 불빛이 켜지는 순간 눌러. "하나 둘 셋 넷…" 박자를 속으로 세면 쉬워!' },
-  boat: { _: '짚배를 엮고 제물을 실어. 깃발이 우도 쪽(오른쪽)으로 날릴 때 짚배를 탭해!', wind: '깃발 끝이 오른쪽(우도)을 가리킬 때까지 기다렸다가 짚배를 눌러.' },
-  kids: { _: '아이 머리 위 숫자가 0이 되기 전에 탭해! 엿 바구니를 끌어다 놓으면 아이가 멈춰.', flee: '3초 안에 잡아야 해! 엿 바구니를 아이 앞에 놓고, 멈춘 아이를 탭해.', miss: '아이 몸을 정확히 탭해 봐. 손가락이 가까이 가면 도망가니 앞질러 눌러!', bush: '아이가 숨은 덤불은 살짝 흔들려. 아무 덤불이나 누르지 말고 잘 봐.' },
-  lunch: { _: '움직이는 원 안에 손가락(커서)을 계속 두고 따라가. 원 밖으로 나가면 쏟아져!', spill: '천천히, 원 가운데를 따라가 봐. 원이 방향을 바꿀 때 조심!' }
-};
 
 /* ======================================================================
    [2] 과업 모듈: 과업 하나에 함수 하나
