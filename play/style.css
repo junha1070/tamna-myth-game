@@ -715,3 +715,20 @@ html.pc .toast { top: calc((100vh - var(--ah)) / 2 + 24px); }
 html.pc .screen.play .map { top: 0; bottom: 0; }
 html.pc .screen.play .map-top .todo { flex: none; }
 html.pc #map, html.pc .has-inv #map, html.pc #s-task .map.tk { top: 0; bottom: 0; height: auto; }
+
+/* 감귤 요정 (과업 중 힌트) */
+.tk-fairy { position: absolute; z-index: 128; right: 8px; top: 112px; display: flex; align-items: flex-start; gap: 6px; pointer-events: none; }
+.tk-fairy .tf-body { position: relative; width: 54px; height: 54px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; animation: tfBob 2.4s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
+.tk-fairy .tf-body img { position: relative; width: 100%; height: 100%; z-index: 1; }
+.tk-fairy .tf-face { position: absolute; z-index: 2; left: 50%; top: 58%; width: 22px; height: 10px; margin-left: -11px; pointer-events: none;
+  background: radial-gradient(circle at 4px 3px, #3a2410 0 2.4px, transparent 3px), radial-gradient(circle at 18px 3px, #3a2410 0 2.4px, transparent 3px),
+              radial-gradient(ellipse at 11px 3px, transparent 0 4px, #3a2410 4.2px 5.4px, transparent 5.6px) 0 4px / 22px 6px no-repeat; }
+.tk-fairy .tf-wing { position: absolute; z-index: 0; top: 10px; width: 26px; height: 18px; border-radius: 50%; background: rgba(230, 248, 255, .85); border: 1.5px solid rgba(160, 210, 230, .9); animation: tfFlap .35s ease-in-out infinite alternate; }
+.tk-fairy .tf-wing.l { left: -14px; transform-origin: 100% 50%; } .tk-fairy .tf-wing.r { right: -14px; transform-origin: 0 50%; animation-delay: -.17s; }
+.tk-fairy .tf-say { order: -1; max-width: 210px; margin: 6px 0 0; padding: 9px 12px; border-radius: 14px 4px 14px 14px; background: #fffaf0; color: #3a2c18; border: 2px solid #e8a33a; font-size: 13.5px; font-weight: 800; line-height: 1.45; word-break: keep-all; box-shadow: 0 6px 14px rgba(0, 0, 0, .25); pointer-events: auto; }
+.tk-fairy.pop .tf-body { animation: tfPop .5s cubic-bezier(.2, 1.6, .4, 1), tfBob 2.4s ease-in-out .5s infinite; }
+.tk-fairy.pop .tf-say:not([hidden]) { animation: popin .35s ease-out; }
+@keyframes tfBob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-7px) rotate(4deg); } }
+@keyframes tfFlap { from { transform: scaleX(1) rotate(-8deg); } to { transform: scaleX(.55) rotate(10deg); } }
+@keyframes tfPop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+html.pc .tk-fairy .tf-say { max-width: 240px; font-size: 14.5px; }

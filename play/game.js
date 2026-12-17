@@ -411,13 +411,29 @@ const Ending = (() => {
     toast('사진을 저장했어요');
   }
   $('#btnSavePhoto').addEventListener('click', download);
+  /* 결과 공유: 친구에게 보낼 글. 카톡 등에 바로 붙여 넣을 수 있게 클립보드에도 복사한다 */
+  const GAME_URL = 'https://junha1070.github.io/tamna-myth-game/play/';
+  const shareText = () => [
+    `${S.nick || '나'} & ${G.name} 게임 성공~~!!`,
+    '이 신이 어떤 이야기를 품고 있는지 궁금하지 않으세요? 지금 직접 확인해 보세요!',
+    `게임하러 가기 👉 ${GAME_URL}`,
+    '',
+    `🏝️ 신들의 섬, 탐라 | ${GAME_URL}`
+  ].join('\n');
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* 아래 방법으로 */ }
+    const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;opacity:0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* 복사 불가 */ } ta.remove(); return ok;
+  }
   $('#btnShare').addEventListener('click', async () => {
     if (!blob) return;
+    const text = shareText(), copying = copyText(text);
     const file = new File([blob], fname(), { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: '신들의 섬, 탐라', text: `${G.name} 이야기를 완성했어요!` }); }
+      try { await navigator.share({ files: [file], title: '신들의 섬, 탐라', text }); }
       catch (e) { if (e.name !== 'AbortError') download(); }
     } else download();
+    if (await copying) toast('친구에게 보낼 글을 복사했어요. 카톡에 붙여 넣어 보세요!');
   });
   return { show };
 })();
