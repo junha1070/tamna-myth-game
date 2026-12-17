@@ -594,8 +594,9 @@ const Records = (() => {
     const d = new Date(p.date);
     modal(`<img src="${src}" alt="">
       <p>${esc(p.placeName)}${p.title ? ` · ${esc(p.title)}` : ''} · ${today(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</p>
-      <div class="row" id="vRow"><button class="btn" data-a="del">🗑️ 삭제</button><button class="btn primary" data-a="close">닫기</button></div>`, r => {
+      <div class="row" id="vRow"><button class="btn" data-a="del">🗑️ 삭제</button><button class="btn" data-a="share">📤 공유</button><button class="btn primary" data-a="close">닫기</button></div>`, r => {
       r.querySelector('[data-a=close]').onclick = closeModal;
+      r.querySelector('[data-a=share]').onclick = () => { Snd.tap(); shareBlob(p.blob, `tamna-photo-${p.id}.${(p.blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, `${p.placeName}에서 남긴 신화 여행 사진이에요!`); };
       r.querySelector('[data-a=del]').onclick = () => {
         r.querySelector('#vRow').innerHTML = '<button class="btn" data-a="no">취소</button><button class="btn primary" data-a="yes">정말 삭제</button>';
         r.querySelector('[data-a=no]').onclick = closeModal;
@@ -603,9 +604,85 @@ const Records = (() => {
       };
     });
   }
+  /* ---------- 공유: 내 기록 카드 이미지, 사진 한 장씩 ---------- */
+  async function shareBlob(blob, name, text) {
+    const file = new File([blob], name, { type: blob.type || 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: '신들의 섬, 탐라', text }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    toast('공유 창을 열 수 없어 이미지로 저장했어요');
+  }
+  const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  async function card() {
+    const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    try { await document.fonts.load('40px BMEuljiro10'); } catch (e) { /* 기본 글꼴 */ }
+    const F = (s, w = 800) => `${w} ${s}px "BMEuljiro10", Pretendard, "Malgun Gothic", sans-serif`;
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#12324A'); g.addColorStop(1, '#0b1f2e'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#E8B84A'; c.lineWidth = 6; rrect(c, 28, 28, W - 56, H - 56, 36); c.stroke();
+    c.textAlign = 'center'; c.fillStyle = '#E8B84A'; c.font = F(34, 400); c.fillText('제주 신화 여행 게임', W / 2, 112);
+    c.fillStyle = '#F5F1E6'; c.font = F(76, 400); c.fillText('신들의 섬, 탐라', W / 2, 200);
+    c.font = F(36, 700); c.fillStyle = '#B99A6C'; c.fillText(`${S.nick || '여행자'}의 신화 기록 · ${today()}`, W / 2, 258);
+    // 신 다섯 명
+    const doneN = GODS.filter(gd => S.done[gd.id]).length;
+    c.fillStyle = '#F5F1E6'; c.font = F(40, 400); c.fillText(`완성한 이야기 ${doneN} / ${GODS.length}`, W / 2, 340);
+    const imgs = await Promise.all(GODS.map(gd => loadImg(gd.img)));
+    GODS.forEach((gd, i) => {
+      const cw = 184, x = 64 + i * (cw + 10), y = 370, on = !!S.done[gd.id];
+      c.fillStyle = on ? 'rgba(232,184,74,.16)' : 'rgba(255,255,255,.05)'; rrect(c, x, y, cw, 270, 22); c.fill();
+      c.strokeStyle = on ? '#E8B84A' : 'rgba(255,255,255,.18)'; c.lineWidth = 3; c.stroke();
+      const im = imgs[i];
+      if (im) { const h = 180, w = im.width / im.height * h; c.save(); if (!on) { c.globalAlpha = .28; c.filter = 'grayscale(1)'; } c.drawImage(im, x + cw / 2 - w / 2, y + 14, w, h); c.restore(); }
+      c.textAlign = 'center'; c.fillStyle = on ? '#F5F1E6' : 'rgba(245,241,230,.45)'; c.font = F(26, 800); c.fillText(gd.name, x + cw / 2, y + 226);
+      c.font = F(22, 700); c.fillStyle = on ? '#E8B84A' : 'rgba(245,241,230,.35)'; c.fillText(on ? '✓ 완성' : '아직', x + cw / 2, y + 256);
+    });
+    // 모은 아이템
+    const got = PLACES.filter(p => S.items[p.id]);
+    c.textAlign = 'left'; c.fillStyle = '#F5F1E6'; c.font = F(36, 400); c.fillText(`모은 아이템 ${got.length} / ${PLACES.length}`, 72, 716);
+    c.font = '54px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    PLACES.forEach((p, i) => { c.globalAlpha = S.items[p.id] ? 1 : .18; c.fillText(p.icon, 72 + i * 92, 790); }); c.globalAlpha = 1;
+    // 가장 최근 사진
+    let list = []; try { list = await DB.all(); } catch (e) { /* 사진 없음 */ }
+    const last = list.sort((a, b) => b.id - a.id)[0], bx = 72, by = 830, bw = W - 144, bh = 400;
+    c.fillStyle = 'rgba(255,255,255,.06)'; rrect(c, bx, by, bw, bh, 26); c.fill();
+    if (last) {
+      const u = URL.createObjectURL(last.blob), im = await loadImg(u); URL.revokeObjectURL(u);
+      if (im) { c.save(); rrect(c, bx, by, bw, bh, 26); c.clip(); const s = Math.max(bw / im.width, bh / im.height); c.drawImage(im, bx + (bw - im.width * s) / 2, by + (bh - im.height * s) / 2, im.width * s, im.height * s); c.restore();
+        c.fillStyle = 'rgba(7,20,30,.7)'; rrect(c, bx + 18, by + bh - 66, Math.min(bw - 36, 40 + last.placeName.length * 28), 48, 16); c.fill();
+        c.fillStyle = '#F5F1E6'; c.font = F(26, 700); c.fillText('📍 ' + last.placeName, bx + 36, by + bh - 33); }
+    } else { c.textAlign = 'center'; c.fillStyle = 'rgba(245,241,230,.5)'; c.font = F(30, 700); c.fillText('여행하기에서 사진을 찍으면 여기에 담겨요', W / 2, by + bh / 2); }
+    c.textAlign = 'center'; c.fillStyle = '#B99A6C'; c.font = F(26, 700); c.fillText('junha1070.github.io/tamna-myth-game/play', W / 2, H - 70);
+    return new Promise(res => cv.toBlob(res, 'image/png'));
+  }
+  $('#btnRecShare').addEventListener('click', async () => {
+    const b = $('#btnRecShare'); b.disabled = true; Snd.tap();
+    try { const blob = await card(); await shareBlob(blob, `tamna-record-${Date.now()}.png`, `${S.nick || '나'}의 탐라 신화 기록이에요!`); }
+    catch (e) { toast('기록 카드를 만들지 못했어요'); }
+    b.disabled = false;
+  });
   return { open };
 })();
 
+
+/* ================= PC / 모바일 화면 고르기 ================= */
+const DEV_KEY = 'tamna-device';
+function setDev(d, keep = true) {
+  document.documentElement.classList.toggle('pc', d === 'pc');
+  if (keep) try { localStorage.setItem(DEV_KEY, d); } catch (e) { /* 저장 불가 */ }
+  $('#btnDev').textContent = d === 'pc' ? '💻 PC 화면' : '📱 모바일 화면';
+  window.dispatchEvent(new Event('resize'));
+}
+function pickDev() {
+  const fine = matchMedia('(pointer: fine)').matches && innerWidth >= 900;
+  $$('#devPick [data-dev]').forEach(b => b.classList.toggle('rec', b.dataset.dev === (fine ? 'pc' : 'mobile')));
+  $('#devPick').hidden = false;
+}
+$('#devPick').addEventListener('click', e => { const b = e.target.closest('[data-dev]'); if (!b) return; Snd.init(); Snd.tap(); setDev(b.dataset.dev); $('#devPick').hidden = true; });
+$('#btnDev').addEventListener('click', e => { e.stopPropagation(); pickDev(); });
+{ let d = null; try { d = localStorage.getItem(DEV_KEY); } catch (e) { /* 처음 */ } if (d) setDev(d); else { setDev('mobile', false); pickDev(); } }
 
 /* ================= 소리 켜고 끄기 ================= */
 function syncSound() {

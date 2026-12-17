@@ -617,3 +617,101 @@ img.ico { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(1p
 /* 과업 무대와 맵은 안에서만 겹친다: 팝업·경고가 늘 위에 온다 */
 #map, #s-task .map.tk { z-index: 1; }
 .warn { top: 116px; }
+
+/* ================= 시작 화면 글꼴: 배달의민족 을지로10년후체 (OFL, jsDelivr @kfonts) ================= */
+@font-face { font-family: "BMEuljiro10"; font-display: swap;
+  src: url("https://cdn.jsdelivr.net/npm/@kfonts/bm-euljiro-10years-later-otf@0.2.1/BMEuljiro10yearslaterOTF.woff2") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/@kfonts/bm-euljiro-10years-later-otf@0.2.1/BMEuljiro10yearslaterOTF.woff") format("woff"); }
+#s-main .eyebrow, #s-main .logo, #s-main .main-btns .btn, #s-main .pick-mode { font-family: "BMEuljiro10", "Pretendard", "Malgun Gothic", sans-serif; font-weight: 400; }
+#s-main .logo { font-size: 54px; letter-spacing: 0; }
+#s-main .main-btns .btn { font-size: 19px; letter-spacing: .02em; }
+/* 자청비 꽃밭: 뒤돌아본 꽃밭지기는 꽃밭 전체를 본다 */
+.ob.cone.all { width: 100%; height: 80%; top: 20% !important; clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); }
+/* 영등할망 ① 박자 맞춰 씨 던지기 */
+.ob.lamp { width: 30px; height: 30px; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 13px; color: #6b5a3a; background: #efe4cc; border: 2px solid #b99a6c; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); transition: background .08s, transform .08s; }
+.ob.lamp.me { width: 36px; height: 36px; color: #2a1f05; border-color: var(--gold); background: #f6e6b6; }
+.ob.lamp.on { background: #fff6a0; color: #3a2c18; transform: translate(-50%, -50%) scale(1.28); box-shadow: 0 0 18px 6px rgba(255, 236, 120, .85); }
+.ob.lamp.me.on { background: #ffd54a; box-shadow: 0 0 24px 10px rgba(255, 200, 60, .95); }
+.ob.rbtn { width: 42%; min-height: 92px; transform: translate(-50%, -50%); border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2a2418; background: #fffaf0; border: 3px solid #b99a6c; box-shadow: 0 6px 0 rgba(120, 90, 50, .35); cursor: pointer; user-select: none; z-index: 150 !important; touch-action: none; }
+.ob.rbtn b { font-size: 22px; line-height: 1; } .ob.rbtn span { font-size: 18px; font-weight: 900; } .ob.rbtn small { font-size: 11px; color: #6b5a3a; }
+.ob.rbtn.h { background: #e9f4ff; border-color: #5a8fc0; }
+.ob.rbtn.hint { box-shadow: 0 0 0 4px #fff6a0, 0 0 26px 8px rgba(255, 230, 120, .9); }
+.ob.rcount { transform: translate(-50%, -50%); font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 3px 8px rgba(0,0,0,.6); white-space: nowrap; z-index: 160 !important; pointer-events: none; }
+.ob.rseed { width: 34px; height: 34px; z-index: 120 !important; pointer-events: none; } .ob.rseed img { width: 100%; height: 100%; }
+/* 삼성신화 ① 뗏목 타고 석함 건지기 */
+.ob.raft { width: 120px; height: 34px; z-index: 90 !important; pointer-events: none; }
+.ob.raft .planks { position: absolute; inset: 0; border-radius: 8px; background: repeating-linear-gradient(90deg, #a0703c 0 22px, #7a5128 22px 24px); border: 2px solid #5b3a1a; box-shadow: 0 6px 0 rgba(30, 60, 90, .35), 0 10px 16px rgba(0, 0, 0, .25); transform: perspective(200px) rotateX(38deg); }
+.ob.rob { transform: translate(-50%, -50%) scale(var(--s, .3)); transition: filter .15s; cursor: pointer; }
+.ob.rob img.ico { width: 78px; height: 78px; filter: drop-shadow(0 4px 2px rgba(0, 40, 80, .35)); }
+.ob.rob.in { filter: drop-shadow(0 0 10px #fff6a0) drop-shadow(0 0 4px #fff); }
+.ob.rob.chest img.ico { width: 96px; height: 96px; }
+.ob.rwave { width: 104%; height: 46px; transform: translate(-50%, -50%) scaleY(var(--s, .3)); transform-origin: 50% 100%; pointer-events: none; z-index: 60 !important; }
+.ob.rwave i { position: absolute; inset: 0; background: radial-gradient(circle at 18px 4px, #fff 0 11px, transparent 12px) 0 0 / 36px 22px repeat-x, linear-gradient(180deg, rgba(255,255,255,.9) 0 26%, #4fa6c9 26% 60%, #2f7ea6 60%); border-radius: 22px 22px 6px 6px; box-shadow: 0 6px 10px rgba(0, 40, 70, .3); }
+.ob.rline { width: 92%; height: 0; border-top: 3px dashed rgba(255, 255, 255, .85); pointer-events: none; z-index: 55 !important; }
+.ob.rctl { min-width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 900; color: #2a2418; background: #fffaf0; border: 3px solid #b99a6c; box-shadow: 0 6px 0 rgba(120, 90, 50, .35); cursor: pointer; user-select: none; touch-action: none; z-index: 150 !important; line-height: 1; }
+.ob.rctl.j { min-width: 120px; border-radius: 37px; flex-direction: column; display: flex; justify-content: center; align-items: center; gap: 2px; background: #e9f4ff; border-color: #5a8fc0; }
+.ob.rctl.j b { font-size: 20px; } .ob.rctl.j small { font-size: 11px; color: #3a5a78; font-weight: 700; }
+.ob.rctl.press { transform: translate(-50%, -50%) scale(.9); }
+.hud-chip.raftbar { width: 90px; padding: 6px 8px; } .hud-chip.raftbar i { display: block; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #7fd6b0, #e8b84a); }
+.ob.rsea { left: 0 !important; top: 48% !important; width: 100%; height: 52%; transform: none; z-index: 5 !important; pointer-events: none; overflow: hidden;
+  background: linear-gradient(180deg, #8fd0e6 0%, #4fa6c9 22%, #2f7ea6 60%, #215f86 100%); box-shadow: inset 0 6px 0 rgba(255,255,255,.55); }
+.ob.rsea i { position: absolute; left: -20%; width: 140%; height: 14px; opacity: .55; background: radial-gradient(circle at 14px 10px, transparent 0 9px, rgba(255,255,255,.9) 10px 12px, transparent 13px) 0 0 / 28px 14px repeat-x; animation: rseaRoll 2.6s linear infinite; }
+.ob.rsea .w1 { top: 18%; } .ob.rsea .w2 { top: 46%; animation-duration: 2s; opacity: .45; } .ob.rsea .w3 { top: 74%; animation-duration: 1.6s; opacity: .4; }
+@keyframes rseaRoll { from { transform: translate(0, 0); } to { transform: translate(28px, 6px); } }
+/* 백주또 ① 아이마다 3초 시계 */
+.ob.kid .kt { position: absolute; left: 50%; top: -30px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; line-height: 1;
+  background: conic-gradient(#e8b84a calc(var(--p, 1) * 360deg), rgba(0,0,0,.25) 0); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.ob.kid .kt::after { content: attr(data-s); position: absolute; inset: 4px; border-radius: 50%; background: #fffaf0; display: grid; place-items: center; font: 900 14px/1 Pretendard, sans-serif; color: #3a2c18; }
+.ob.kid .kt.low { background: conic-gradient(#e2543a calc(var(--p, 1) * 360deg), rgba(0,0,0,.25) 0); animation: ktPulse .25s ease-in-out infinite alternate; }
+@keyframes ktPulse { to { transform: scale(1.18); } }
+.ob.kid.flee { opacity: .9; }
+/* 기록 확인하기: 공유 */
+.top .sharebtn { min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 800; border-radius: 12px; background: var(--gold); color: #2a1f05; border-color: var(--gold); white-space: nowrap; }
+.top .sharebtn:disabled { opacity: .6; }
+#vRow { flex-wrap: wrap; }
+
+/* ======================================================================
+   PC 화면 (처음에 고른다): 16:9 넓은 틀. 놀이 화면은 가운데 9:16 무대,
+   왼쪽에 할 일·버튼, 오른쪽에 보따리. 나머지 화면은 가운데 단에 모은다
+   ====================================================================== */
+html.pc { --aw: min(calc(100vw - 32px), calc((100vh - 32px) * 16 / 9)); --ah: calc(var(--aw) * 9 / 16); --sw: calc(var(--ah) * 9 / 16); --side: calc((var(--aw) - var(--sw)) / 2); }
+html.pc .app { width: var(--aw); max-width: none; height: var(--ah) !important; max-height: none !important; border-radius: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px var(--line); }
+/* 놀이 화면(지도·과업): 양옆은 흐린 제주 풍경 */
+html.pc .screen.play::before, html.pc #s-anim::before { content: ""; position: absolute; inset: -30px; background: url(assets/bg/bg_title.webp) center / cover; filter: blur(22px) brightness(.42) saturate(1.1); }
+html.pc .screen.play .map, html.pc #s-anim .stage { left: var(--side); right: var(--side); box-shadow: 0 0 0 2px rgba(232, 184, 74, .35), 0 0 60px rgba(0, 0, 0, .6); }
+html.pc .screen.play .map-top { right: auto; bottom: 0; width: var(--side); flex-direction: column; align-items: stretch; gap: 14px; padding: 22px 18px; background: linear-gradient(90deg, rgba(4, 16, 26, .82), rgba(4, 16, 26, .55)); }
+html.pc .screen.play .map-top .todo, html.pc #s-task .map-top .todo { margin: 0; padding: 14px 16px; border-radius: 16px; background: rgba(245, 241, 230, .1); border: 1px solid var(--line); font-size: 17px; line-height: 1.55; white-space: normal; max-width: none; text-align: left; }
+html.pc .screen.play .map-top .todo::before { content: "할 일"; display: block; margin-bottom: 4px; font-size: 12px; font-weight: 900; letter-spacing: .1em; color: var(--gold); }
+html.pc .screen.play .map-top .next { margin-top: auto; min-height: 56px; font-size: 18px; }
+html.pc .screen.play .map-top .sound-m { margin: auto 0 0; }
+html.pc .screen.play .dialog { left: calc(var(--side) + 10px); right: calc(var(--side) + 10px); }
+/* 보따리는 오른쪽 옆 칸 */
+html.pc .inv { left: auto; right: calc((100vw - var(--aw)) / 2 + 14px); top: calc((100vh - var(--ah)) / 2 + 14px); bottom: auto; transform: none; width: calc(var(--side) - 28px); min-height: 0; max-height: calc(var(--ah) - 28px); padding: 12px; flex-direction: column; align-items: stretch; border: 3px solid #a8865a; border-radius: 18px; }
+html.pc .inv-t { writing-mode: horizontal-tb; font-size: 15px; font-weight: 900; letter-spacing: .1em; text-align: center; }
+html.pc .inv-row { flex-wrap: wrap; align-content: flex-start; justify-content: center; overflow-x: hidden; overflow-y: auto; gap: 10px; }
+html.pc .chip { width: 84px; min-height: 84px; cursor: grab; }
+html.pc .chip img.ico { width: 48px; height: 48px; }
+/* 이야기 장면 아래 버튼줄도 무대 폭에 맞춘다 */
+html.pc #s-anim .anim-ui { left: var(--side); right: var(--side); }
+/* 그 밖의 화면: 가운데 단 */
+html.pc .screen:not(.play):not(.anim):not(.main) { padding-inline: max(0px, calc((var(--aw) - 640px) / 2)); }
+html.pc #s-main .main-body { padding-inline: max(24px, calc((var(--aw) - 520px) / 2)); background: linear-gradient(180deg, transparent, rgba(7, 23, 35, .9) 40%); }
+html.pc .toast { top: calc((100vh - var(--ah)) / 2 + 24px); }
+
+/* 처음 고르기: PC / 모바일 */
+.devpick { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(2, 8, 14, .86); animation: fade .25s; }
+.devpick-card { width: 100%; max-width: 560px; padding: 26px 22px 20px; border-radius: 24px; background: #12324A; border: 2px solid var(--gold); text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
+.devpick-card .eyebrow { margin: 0; color: var(--gold); font-size: 13px; font-weight: 800; letter-spacing: .12em; }
+.devpick-card h2 { margin: 6px 0 18px; font: 400 30px/1.25 "BMEuljiro10", "Pretendard", sans-serif; color: #F5F1E6; }
+.devpick-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.devpick-btns button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 10px; border-radius: 18px; border: 2px solid var(--line); background: rgba(245, 241, 230, .07); color: #F5F1E6; font-size: 40px; line-height: 1; }
+.devpick-btns button b { font: 400 20px/1.2 "BMEuljiro10", "Pretendard", sans-serif; }
+.devpick-btns button small { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+.devpick-btns button.rec { border-color: var(--gold); background: rgba(232, 184, 74, .16); }
+.devpick-btns button.rec b::after { content: " (추천)"; font-size: 14px; color: var(--gold); }
+.devpick-btns button:hover { border-color: var(--gold-2); }
+.devpick-card .note { margin-top: 14px; }
+.btn.pick-mode { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 3; min-height: 36px; padding: 6px 12px; font-size: 13px; background: rgba(4, 16, 26, .55); backdrop-filter: blur(6px); }
+html.pc .screen.play .map { top: 0; bottom: 0; }
+html.pc .screen.play .map-top .todo { flex: none; }
+html.pc #map, html.pc .has-inv #map, html.pc #s-task .map.tk { top: 0; bottom: 0; height: auto; }

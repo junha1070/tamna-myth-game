@@ -4,7 +4,7 @@
    - Art.BG: 배경(assets/bg) 위에 종이 구름과 AMB의 살아 있는 배경(새, 흔들리는 풀, 꽃잎, 물빛, 지나가는 마을 사람 …)이 움직인다.
      Art.ICON: 물건 그림(assets/ic).
    - Cut: 이야기 장면(assets/bt) + 영상(assets/vid, Seedance 2.0 Fast) + 내레이션(assets/vo) + 주인공 종이 인형.
-     영상이 없는 장면도 카메라 이동(kb0~4), 아래쪽 흔들림(#pwob), 자막에 맞춘 효과(fxFor)로 애니메이션처럼 움직인다.
+     영상이 없는 장면은 종이 인형극(js/puppet.js)으로 신·주인공·물건이 자막대로 움직이고, 자막에 맞춘 효과(fxFor)가 위에 겹친다.
    - Bgm: 장면마다 배경음악(assets/bgm, Lyria 3 Pro). Voice: 신의 대사와 내레이션(ElevenLabs·Gemini TTS).
    그림 파일만 바꾸면 그래픽을 갈아 끼울 수 있다. 프롬프트는 assets/prompts.md에 있다. */
 const ASSET = 'assets/';
@@ -184,13 +184,14 @@ const Cut = (() => {
     const b = beats[idx], img = `${ASSET}bt/${b.k}.webp`;
     const el = document.createElement('div'); el.className = 'cs';
     // 그림 한 장도 애니메이션처럼: 카메라가 천천히 움직이고(kb0~kb4), 아래쪽 풀·물결은 일렁이고(cs-sway), 장면에 맞는 꽃잎·물빛·새·별이 움직인다
-    const cam = (idx + b.k.length) % 5;
-    el.innerHTML = `<div class="cs-cam kb${cam}"><img class="cs-img" src="${img}" alt="">${b.vid ? `<video class="cs-vid" muted playsinline preload="auto" poster="${img}" src="${ASSET}vid/${b.k}.mp4"></video>` : `<img class="cs-img cs-sway" src="${img}" alt="">`}</div>
-      <div class="cs-fx pfx">${Art.life(fxFor(b.cap, b.vid))}</div><div class="cs-grain"></div><div class="cs-hero ${b.act}"></div><p class="cap">${esc(ctx.fill(b.cap))}</p>`;
+    // 영상이 없는 장면은 종이 인형극(js/puppet.js)으로 움직인다: 신·주인공·물건이 걷고, 던지고, 솟아오른다
+    const cam = (idx + b.k.length) % 5, puppet = !b.vid && typeof Puppet !== 'undefined' ? Puppet.build(b.k, ctx.hero) : null;
+    el.innerHTML = `${puppet ? '' : `<div class="cs-cam kb${cam}"><img class="cs-img" src="${img}" alt="">${b.vid ? `<video class="cs-vid" muted playsinline preload="auto" poster="${img}" src="${ASSET}vid/${b.k}.mp4"></video>` : `<img class="cs-img cs-sway" src="${img}" alt="">`}</div>`}
+      <div class="cs-fx pfx">${Art.life(fxFor(b.cap, b.vid))}</div><div class="cs-grain"></div>${puppet ? '' : `<div class="cs-hero ${b.act}"></div>`}<p class="cap">${esc(ctx.fill(b.cap))}</p>`;
+    if (puppet) el.prepend(puppet.el);
     stageEl.appendChild(el);
-    const sc = { el, timer: 0, hero: Rig.create(ctx.hero, { cls: 'fill' }) };
-    sc.hero.pose(b.act === 'cheer' ? 'wave' : 'idle');
-    el.querySelector('.cs-hero').appendChild(sc.hero.el);
+    const sc = { el, timer: 0, hero: puppet ? null : Rig.create(ctx.hero, { cls: 'fill' }), puppet };
+    if (sc.hero) { sc.hero.pose(b.act === 'cheer' ? 'wave' : 'idle'); el.querySelector('.cs-hero').appendChild(sc.hero.el); }
     cur = sc;
     const v = el.querySelector('video');
     if (v) { v.addEventListener('canplay', () => { v.classList.add('on'); v.play().catch(() => { }); }, { once: true }); v.addEventListener('ended', () => v.classList.add('end')); }

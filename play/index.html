@@ -9,6 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="puppet.css">
 </head>
 <body>
 <div id="app" class="app">
@@ -20,6 +21,7 @@
       <i class="pcloud" style="top:9%;--s:1;--dl:-12s;--d:70s"></i><i class="pcloud" style="top:20%;--s:.7;--dl:-40s;--d:90s"></i>
     </div>
     <button class="btn sound" type="button" id="btnSound" aria-label="소리 켜고 끄기">소리 켬</button>
+    <button class="btn pick-mode" type="button" id="btnDev" aria-label="PC 화면과 모바일 화면 바꾸기">📱 모바일 화면</button>
     <div class="main-body">
       <p class="eyebrow">제주 신화 여행 게임</p>
       <h1 class="logo">신들의 섬,<br><em>탐라</em></h1>
@@ -143,7 +145,7 @@
 
   <!-- 4. 기록 확인하기 -->
   <section class="screen" id="s-records">
-    <header class="top"><button class="btn back" type="button" data-go="main">← 메인으로</button><h2>기록 확인하기</h2><span class="sp"></span></header>
+    <header class="top"><button class="btn back" type="button" data-go="main">← 메인으로</button><h2>기록 확인하기</h2><button class="btn sharebtn" id="btnRecShare" type="button" aria-label="내 기록 카드 공유">📤 공유</button></header>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-rtab="items" aria-selected="true">아이템</button>
       <button type="button" role="tab" data-rtab="photos" aria-selected="false">사진</button>
@@ -158,12 +160,24 @@
 
 <div class="modal" id="modal" hidden><div class="modal-card" role="dialog" aria-modal="true"><div id="modalBody"></div></div></div>
 <div class="inv" id="inv" hidden></div>
+<div class="devpick" id="devPick" hidden role="dialog" aria-modal="true" aria-labelledby="devPickT">
+  <div class="devpick-card">
+    <p class="eyebrow">처음 한 번만 골라요</p>
+    <h2 id="devPickT">어떤 화면으로 놀까요?</h2>
+    <div class="devpick-btns">
+      <button type="button" data-dev="pc">💻<b>PC로 하기</b><small>넓은 가로 화면<br>마우스·키보드</small></button>
+      <button type="button" data-dev="mobile">📱<b>모바일로 하기</b><small>세로 화면<br>손가락 터치</small></button>
+    </div>
+    <p class="note">시작 화면 왼쪽 위 버튼으로 언제든 바꿀 수 있어요</p>
+  </div>
+</div>
 <div class="getpop" id="getPop" hidden></div>
 <div class="warn" id="warn" hidden role="alert"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
 <script src="js/paper.js"></script>
+<script src="js/puppet.js"></script>
 <script src="js/tasks.js"></script>
 <script src="game.js"></script>
 </body>

@@ -22,18 +22,27 @@ const TUNE = {
   songSlowMs: 300, songFastMs: 70,                       // 노래 한 글자 간격: 느리게 ~ 갑자기 빠르게
   cueMs: 1400, cueMinMs: 420, cueStep: 160,              // 뒤돌기 예고 시간, 최소, 한 번 돌 때마다 줄어드는 양
   lookMs: 2300,          // 꽃밭지기가 쳐다보는 시간
+  lookGraceMs: 250,      // 뒤돌아본 뒤 손을 뗄 틈(ms). 이 뒤에도 꽃을 따고 있으면 모은 꽃을 모두 빼앗긴다
   // 자청비 ② 오곡 씨앗
   dropReach: 13,         // 주머니·버리는 곳에 놓였다고 보는 거리
-  // 삼성신화 ① 석함
-  boxSpeed: 7, boxEvery: 2.6, chestRate: .35, chestMaxGap: 4,
+  // 삼성신화 ① 뗏목 타고 석함 건지기
+  raftDist: 260,         // 석함까지 처음 거리(m)
+  raftAdvance: 9,        // 1초에 줄어드는 거리(m)
+  raftSpeed: 34,         // 파도·쓰레기가 다가오는 빠르기
+  raftEvery: 1.15,       // 쓰레기·빈 상자가 오는 간격(초)
+  raftWaveEvery: 3.4,    // 큰 파도가 오는 간격(초)
+  raftAir: .75,          // 점프해서 떠 있는 시간(초)
+  raftBack: 30,          // 부딪히면 밀려나는 거리(m)
   // 삼성신화 ② 활쏘기
   arrows: 3, range: 75, windK: 16, hitR: 8, brokenRate: .45, flySec: .7,
-  // 영등할망 ① 바닷속
-  breathSec: 9, dive: 30, rise: 40, reach: 16, surface: 25,
+  // 영등할망 ① 박자 맞춰 씨 던지기
+  bpm: 110,              // 영등할망 ① 박자 맞춰 씨 던지기: 메트로놈 빠르기
+  beatWin: .15,          // 8번(나) 박 판정: 정박 앞뒤 몇 초
+  rhythmNeed: 6,         // 연속으로 맞혀야 하는 마디 수
   // 영등할망 ② 짚배
   weaveTaps: 6, flagTurnMs: 1700, flagRightRate: .35,
   // 백주또 ① 아이들
-  kidSpeed: 26, kidFlee: 16, kidCatch: 9, yeotMs: 2600, yeotR: 22, hideMin: 2.5, hideMax: 5,
+  kidSpeed: 46, kidFlee: 22, kidCatch: 6.5, kidLimit: 3, yeotMs: 1500, yeotR: 22, hideMin: 2.5, hideMax: 5,
   // 백주또 ② 점심
   ringR: 10, ringSec: 24, graceMs: 450
 };
@@ -94,11 +103,11 @@ const TASKS = {
     2: { title: '오곡 씨앗 받아 오기', mod: 'seeds', tool: 'pouch', giver: { ic: 'tool_pouch', label: '창고' }, place: '하늘 옥황 곳간' }
   },
   samsin: {
-    1: { title: '석함 건져 오기', mod: 'chest', tool: 'hook', giver: { sp: 'npc_fisher', label: '어부' }, place: '온평리 바닷가' },
+    1: { title: '파도 넘어 석함 건지기', mod: 'raft', tool: 'hook', giver: { sp: 'npc_fisher', label: '어부' }, place: '온평리 바닷가' },
     2: { title: '활쏘기로 살 땅 정하기', mod: 'archery', tool: 'bow', giver: { sp: 'npc_smith', label: '대장장이' }, place: '삼사석(화북)' }
   },
   yeongdeung: {
-    1: { title: '바닷속 씨앗 뿌리기', mod: 'dive', tool: 'taewak', giver: { sp: 'npc_haenyeo', label: '해녀 삼춘' }, place: '귀덕리 복덕개' },
+    1: { title: '박자 맞춰 씨 던지기', mod: 'rhythm', tool: 'taewak', giver: { sp: 'npc_haenyeo', label: '해녀 삼춘' }, place: '귀덕리 복덕개' },
     2: { title: '배웅 짚배 띄우기', mod: 'boat', tool: 'straw', giver: { sp: 'npc_elder', label: '마을 어른' }, place: '칠머리당' }
   },
   baekjudo: {
@@ -487,7 +496,7 @@ MOD.silk = T => {
    뒤돌아볼 때는 손을 떼야 한다. 꽃밭지기가 보지 않는 구역에서는 몰래 꺾을 수 있다. */
 MOD.flowers = T => {
   T.bg('seocheon', '서천꽃밭');
-  T.todo('꽃밭지기가 노래할 때 꾹 눌러 다가가요. 뒤돌아보면 손을 떼요!');
+  T.todo('노래하는 동안 꾹 눌러 꽃을 따요. 뒤돌아보면 꽃 따기를 멈춰요!');
   const keeper = T.sprite('npc_keeperBack', 50, 25, .22);
   const lyricEl = T.el('', 50, 27, 'lyric'), cone = T.el('', 50, 60, 'cone'), cue = T.el('', 50, 9, 'cue');
   const zoneOf = x => x < 38 ? 0 : x > 62 ? 2 : 1;
@@ -498,7 +507,7 @@ MOD.flowers = T => {
   const hero = T.sprite(T.heroKey, 50, 94, .13);
   const gauge = T.el('<i></i>', 50, 80, 'gauge'); gauge.hidden = true;
   const START = { x: 50, y: 94 };
-  const LYRIC = '서천꽃밭 꽃이 피었습니다~';
+  const LYRIC = '꽃이 피었습니다~';
   let holding = false, aim = null, cut = 0, phase = 'sing', t = 0, ci = 0, gap = TUNE.songSlowMs, fastAt = 0;
   let cueMs = TUNE.cueMs, zone = 1, nextZone = 1, hintZone = false, busy = false, done = false;
 
@@ -521,9 +530,13 @@ MOD.flowers = T => {
     gap = T.rnd(TUNE.songSlowMs * .7, TUNE.songSlowMs * 1.2); fastAt = Math.floor(T.rnd(3, LYRIC.length - 2));
     nextZone = Math.floor(Math.random() * 3); cone.classList.remove('on'); cue.textContent = '';
   }
+  // 뒤돌아본 꽃밭지기는 꽃밭 전체를 본다. 걷는 건 괜찮지만, 꽃을 따고 있으면 모은 꽃을 모두 빼앗긴다
   function caught() {
-    T.warn('꽃밭지기에게 들켰어! 입구로 돌아가자.'); T.mistake('caught');
-    holding = false; cut = 0; gauge.hidden = true; hero.stop(); hero.set(START.x, START.y);
+    const took = good.filter(([id]) => T.inv.has(id)).map(([id]) => id);
+    took.forEach(id => { T.inv.take(id); const f = flowers.find(o => o.id === id); if (f) { f.got = false; f.e.hidden = false; } });
+    T.warn(took.length ? `내 꽃 돌려놔!!!!!!!! (환생꽃 ${took.length}송이를 빼앗겼어요)` : '내 꽃 돌려놔!!!!!!!! 꽃밭지기가 볼 때는 꽃을 따면 안 돼요.');
+    T.mistake('caught'); lyricEl.textContent = '😡 내 꽃 돌려놔!!!!!!!!';
+    holding = false; cut = 0; gauge.hidden = true; hero.rig.walking = false;
   }
   T.ptr({
     down(p) { if (!busy) { holding = true; aim = p; } },
@@ -536,20 +549,21 @@ MOD.flowers = T => {
     t += dt * 1000;
     if (phase === 'sing') {
       const g = ci >= fastAt ? TUNE.songFastMs : gap;
-      if (t >= g) { t = 0; ci++; lyricEl.textContent = '♪ ' + LYRIC.slice(0, ci); T.S.note(ci); if (ci >= LYRIC.length) { phase = 'cue'; t = 0; Math.random() < .5 ? (T.S.bell(), cue.textContent = '🔔 딸랑!') : (T.S.cough(), cue.textContent = '💬 에헴!'); if (hintZone) cue.textContent += ` (${['왼쪽', '가운데', '오른쪽'][nextZone]}을 볼 거예요)`; } }
+      if (t >= g) { t = 0; ci++; lyricEl.textContent = '♪ ' + LYRIC.slice(0, ci); T.S.note(ci); if (ci >= LYRIC.length) { phase = 'cue'; t = 0; Math.random() < .5 ? (T.S.bell(), cue.textContent = '🔔 딸랑!') : (T.S.cough(), cue.textContent = '💬 에헴!'); if (hintZone) cue.textContent += ' (곧 뒤돌아봐요! 손을 떼요)'; } }
     } else if (phase === 'cue') {
       if (t >= cueMs) {
         phase = 'look'; t = 0; zone = nextZone; cueMs = Math.max(TUNE.cueMinMs, cueMs - TUNE.cueStep);
         keeper.rig.el.querySelector('img').src = `${ASSET}sp/npc_keeper.webp`; keeper.rig.facing = zone === 0 ? -1 : 1;
-        cone.style.left = ZX[zone] + '%'; cone.classList.add('on'); lyricEl.textContent = '👀 누구냐!'; cue.textContent = '';
+        cone.style.left = '50%'; cone.classList.add('on', 'all'); lyricEl.textContent = '👀 누구냐!'; cue.textContent = '';
       }
     } else if (phase === 'look') {
-      if (holding && zoneOf(hero.x) === zone) { caught(); }
+      // 꽃밭 전체를 본다: 손을 뗄 틈이 지난 뒤에도 꽃 앞에서 누르고 있으면(꽃을 따는 중) 들킨다
+      if (holding && near() && t >= TUNE.lookGraceMs) { caught(); }
       if (t >= TUNE.lookMs) newSong();
     }
     // 주인공: 꾹 누르면 걷고, 꽃 앞이면 꺾는다
     const f = near();
-    if (holding && f) {
+    if (holding && f && phase !== 'look') {
       hero.rig.walking = false; cut += dt / TUNE.cutSec; gauge.hidden = false;
       T.place(gauge, hero.x, hero.y - 15); gauge.firstChild.style.width = Math.min(100, cut * 100) + '%';
       if (cut >= 1) {
@@ -622,82 +636,114 @@ MOD.seeds = T => {
   prog();
 };
 
-/* 【삼성신화 ① 석함 건져 오기】 파도에 밀려오는 상자를 갈고리가 닿는 곳에서 탭해 건진다.
-   석함을 건지면 세 공주를 혼인지까지 안내한다 */
-MOD.chest = T => {
+/* 【삼성신화 ① 파도 넘어 석함 건지기】 뗏목을 타고 밀려오는 파도를 넘으며 떠내려가는 석함까지 간다.
+   - 길은 왼쪽·가운데·오른쪽 3줄. ◀ ▶ 버튼(PC는 ←/→)으로 줄을 옮겨 떠밀려 오는 쓰레기·빈 상자를 피한다.
+   - 큰 파도(바다 전체를 가로지르는 물결)는 뗏목에 닿는 순간 "점프"(PC는 스페이스·↑)로 뛰어넘어야 한다.
+   - 부딪히면 뒤로 밀려나 석함까지 거리가 늘어난다(게임 오버 없음).
+   - 거리가 0이 되면 석함이 나타난다. 갈고리가 닿는 거리(같은 줄이나 옆 줄, 뗏목 바로 앞)에 왔을 때 석함을 탭해 건진다.
+     놓치면 다시 떠내려가 거리가 조금 늘어난다. 빈 상자·쓰레기를 건지면 보따리에서 버려야 한다 */
+MOD.raft = T => {
   T.bg('onpyeong', '온평리 바닷가 (황루알, 연혼포)');
-  T.todo('상자가 갈고리가 닿는 곳에 오면 탭해서 건져요');
-  const ZONE = [50, 64];
-  T.el('<span>갈고리가 닿는 곳</span>', 50, (ZONE[0] + ZONE[1]) / 2, 'band');
-  let hero = T.sprite(T.heroKey, 50, 90, .16);
-  let boxes = [], since = 0, gap = TUNE.boxEvery * .4, sure = false, phase = 1, busy = false;
-  function spawn() {
-    since++;
-    const chest = sure || since >= TUNE.chestMaxGap || Math.random() < TUNE.chestRate;
-    const id = chest ? 'chest' : T.pick(['emptyBox', 'driftTrash']); if (chest) { since = 0; }
-    const b = { id, x: T.rnd(18, 82), y: 16, ph: Math.random() * 6, out: false, e: T.el(T.icon(ITEMS[id].ic), 0, 0, 'box') };
-    if (sure && chest) { b.e.classList.add('hint'); sure = false; }
-    boxes.push(b);
-  }
+  T.todo('◀ ▶로 피하고, 파도엔 점프! 석함은 탭해서 건져요');
+  T.el('<i class="w1"></i><i class="w2"></i><i class="w3"></i>', 50, 50, 'rsea');   // 뗏목이 떠 가는 먼바다
+  const LANES = [-1, 0, 1], RAFT_Y = 80, TOP = 54, REACH = [64, 84];
+  const laneX = (l, y) => 50 + l * 30 * scaleAt(y);
+  const scaleAt = y => .3 + .7 * Math.max(0, Math.min(1, (y - TOP) / (RAFT_Y - TOP)));
+  const raft = T.el('<i class="planks"></i>', 50, RAFT_Y + 4, 'raft');
+  const hero = T.sprite(T.heroKey, 50, RAFT_Y + 1, .12);
+  const bl = T.el('◀', 15, 92, 'rctl l'), br = T.el('▶', 85, 92, 'rctl r'), bj = T.el('<b>점프</b><small>파도 넘기</small>', 50, 92, 'rctl j');
+  let lane = 0, rx = 50, air = 0, dist = TUNE.raftDist, speed = TUNE.raftSpeed, objs = [], tTrash = 1.2, tWave = TUNE.raftWaveEvery, chestOut = false, busy = false, done = false, hintOn = false;
   const prog = () => {
-    T.hud(`<div class="hud-chip">${T.icon('stoneChest')} 석함 ${T.inv.n('chest')} / 1</div>`);
-    if (phase === 1 && T.inv.has('chest') && !T.inv.bad()) { phase = 0; setTimeout(guide, 500); }
+    const left = Math.max(0, Math.round(dist));
+    T.hud(`<div class="hud-chip">${T.icon('stoneChest')} 석함까지 ${chestOut ? '바로 앞!' : left + 'm'}</div><div class="hud-chip raftbar"><i style="width:${Math.round(100 - left / TUNE.raftDist * 100)}%"></i></div>`);
   };
-  T.onInv(prog);
-  T.hint(() => { sure = true; document.querySelector('.ob.band')?.classList.add('hint'); });
-  T.tick(dt => {
-    if (phase !== 1 || busy) return;
-    if ((gap -= dt) <= 0) { gap = TUNE.boxEvery; spawn(); }
-    boxes.forEach(b => {
-      b.ph += dt * 2.4;
-      b.y += (b.out ? -1.6 : 1) * TUNE.boxSpeed * dt;
-      if (b.y > 76) b.out = true;
-      T.place(b.e, b.x + Math.sin(b.ph) * 2.4, b.y + Math.cos(b.ph * 1.3) * .8);
-      b.e.classList.toggle('in', b.y >= ZONE[0] && b.y <= ZONE[1]);
-      if (b.out && b.y < 12) { b.e.remove(); b.gone = true; }
-    });
-    boxes = boxes.filter(b => !b.gone);
-  });
-  T.ptr({
-    async tap(p, t) {
-      if (phase === 2) { hero.walkTo(p.x, Math.max(40, p.y)); return; }
-      if (phase !== 1 || busy) return;
-      const e = t.closest && t.closest('.box'); if (!e) return;
-      const b = boxes.find(o => o.e === e);
-      if (!(b.y >= ZONE[0] && b.y <= ZONE[1])) { T.toast('아직 갈고리가 닿지 않아요! 가까이 오면 눌러요'); T.mistake('far'); return; }
-      busy = true; T.S.splash(); hero.rig.facing = b.x < hero.x ? -1 : 1;
-      const line = T.el('', 0, 0, 'hookline'); const hx = hero.x, hy = hero.y - 10;
-      line.style.left = hx + '%'; line.style.top = hy + '%';
-      line.style.width = Math.hypot((b.x - hx) * T.W() / 100, (b.y - hy) * T.H() / 100) + 'px';
-      line.style.transform = `rotate(${Math.atan2((b.y - hy) * T.H(), (b.x - hx) * T.W())}rad)`;
-      await T.wait(380); line.remove(); b.e.remove(); boxes = boxes.filter(o => o !== b);
-      await T.get(b.id, 1, b.id === 'chest' ? { note: '단단한 돌 상자예요. 안에서 무언가 움직여요!' } : {});
-      busy = false;
+  function spawn(kind, l) {
+    const id = kind === 'wave' ? null : kind;
+    const e = kind === 'wave' ? T.el('<i></i>', 50, TOP, 'rwave') : T.el(T.icon(ITEMS[id].ic), laneX(l, TOP), TOP, 'rob' + (kind === 'chest' ? ' chest' : ''));
+    const o = { kind, id, l, y: TOP, e, hit: false };
+    if (kind === 'chest' && hintOn) e.classList.add('hint');
+    objs.push(o); return o;
+  }
+  function knock(msg, back) {
+    dist = Math.min(TUNE.raftDist, dist + back); T.warn(msg); T.mistake('hit'); T.S.splash();
+    raft.animate([{ transform: 'translate(-50%,-50%) rotate(0)' }, { transform: 'translate(-50%,-50%) rotate(-8deg)' }, { transform: 'translate(-50%,-50%) rotate(6deg)' }, { transform: 'translate(-50%,-50%) rotate(0)' }], { duration: 500 });
+    prog();
+  }
+  function steer(d) { if (done) return; lane = Math.max(-1, Math.min(1, lane + d)); T.S.tone([520], .04, 'sine', .04); }
+  function jump() { if (done || air > 0) return; air = TUNE.raftAir; T.S.tone([392, 587], .08, 'triangle', .06); }
+  async function hook(o) {
+    if (busy || done) return;
+    const near = o.y >= REACH[0] && o.y <= REACH[1] && Math.abs(o.l - lane) <= 1;
+    if (!near) { T.toast('아직 갈고리가 닿지 않아요! 뗏목 바로 앞에 오면 눌러요'); T.mistake('far'); return; }
+    busy = true; T.S.splash(); o.e.remove(); objs = objs.filter(x => x !== o);
+    const line = T.el('', 0, 0, 'hookline'); const hx = rx, hy = RAFT_Y - 8, ox = laneX(o.l, o.y);
+    line.style.left = hx + '%'; line.style.top = hy + '%';
+    line.style.width = Math.hypot((ox - hx) * T.W() / 100, (o.y - hy) * T.H() / 100) + 'px';
+    line.style.transform = `rotate(${Math.atan2((o.y - hy) * T.H(), (ox - hx) * T.W())}rad)`;
+    await T.wait(320); line.remove();
+    if (o.kind === 'chest') chestOut = false;
+    await T.get(o.id, 1, o.kind === 'chest' ? { note: '단단한 돌 상자예요. 안에서 무언가 움직여요!' } : {});
+    busy = false;
+  }
+  T.onInv(() => {
+    prog();
+    if (!done && T.inv.has('chest') && !T.inv.bad()) {
+      done = true; objs.forEach(o => o.e.remove()); objs = [];
+      T.el(T.icon('stoneChest'), 50, 62, 'chest-open'); T.S.bell(); T.spark(50, 60, 12);
+      T.toast('석함 안에서 세 공주와 송아지, 망아지, 오곡 씨앗이 나왔다!');
+      setTimeout(() => T.done('파도를 넘어 석함을 건졌어요!'), 900);
     }
   });
-  async function guide() {
-    boxes.forEach(b => b.e.remove()); boxes = [];
-    T.el(`${T.icon('stoneChest')}`, 50, 60, 'chest-open'); T.S.bell(); T.spark(50, 58, 12);
-    T.toast('석함 안에서 세 공주와 송아지, 망아지, 오곡 씨앗이 나왔다!');
-    await T.wait(1800);
-    T.clear(); T.bg('honinji', '혼인지');
-    T.todo('세 공주를 혼인지 연못까지 안내해요. 가고 싶은 곳을 탭해요');
-    const goal = { x: 50, y: 36 };
-    T.el('<span>혼인지 연못</span>', goal.x, goal.y, 'goal');
-    const h2 = T.sprite(T.heroKey, 50, 90, .15), pr = T.sprite('npc_princess', 50, 98, .15);
-    T.el(T.icon('calf'), 30, 96, 'pet'); T.el(T.icon('foal'), 70, 96, 'pet');
-    hero = h2;
-    phase = 2;
-    const trail = [];
-    T.tick(dt => {
-      trail.unshift({ x: h2.x, y: h2.y }); if (trail.length > 40) trail.pop();
-      const tp = trail[trail.length - 1]; const dx = tp.x - pr.x, dy = tp.y + 6 - pr.y;
-      pr.rig.walking = Math.hypot(dx, dy) > .4; if (Math.abs(dx) > .3) pr.rig.facing = dx < 0 ? -1 : 1;
-      pr.set(pr.x + dx * Math.min(1, dt * 4), pr.y + dy * Math.min(1, dt * 4));
-      if (T.dist(h2, goal) < 10 && phase === 2) { phase = 3; h2.stop(); pr.rig.pose('wave'); h2.rig.pose('wave'); T.spark(goal.x, goal.y, 12); T.done('세 공주를 혼인지까지 모셨어요!'); }
+  T.hint(k => { hintOn = true; if (k === 'hit') { speed = Math.max(TUNE.raftSpeed * .75, speed * .85); T.toast('💡 파도가 뗏목 앞 흰 줄에 닿을 때 점프!'); } objs.filter(o => o.kind === 'chest').forEach(o => o.e.classList.add('hint')); });
+  T.ptr({
+    down(p, t) {
+      const c = t.closest && t.closest('.rctl');
+      if (c) { c.classList.add('press'); setTimeout(() => c.classList.remove('press'), 120); if (c === bl) steer(-1); else if (c === br) steer(1); else jump(); return; }
+      const ob = t.closest && t.closest('.rob'); if (ob) { const o = objs.find(x => x.e === ob); if (o) hook(o); }
+    }
+  });
+  const key = e => {
+    if (e.repeat) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); steer(-1); }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); steer(1); }
+    else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); jump(); }
+  };
+  document.addEventListener('keydown', key);
+  T.el('', 50, RAFT_Y - 3, 'rline');   // 파도가 닿는 흰 줄(뗏목 바로 앞)
+  T.tick(dt => {
+    if (busy) return;
+    // 뗏목과 주인공
+    rx += (laneX(lane, RAFT_Y) - rx) * Math.min(1, dt * 12);
+    air = Math.max(0, air - dt);
+    const lift = air > 0 ? Math.sin((1 - air / TUNE.raftAir) * Math.PI) * 9 : 0;
+    T.place(raft, rx, RAFT_Y + 4 - lift); hero.set(rx, RAFT_Y + 1 - lift);
+    if (done) return;
+    // 거리와 빠르기: 가까워질수록 빨라진다
+    if (!chestOut) { dist -= dt * TUNE.raftAdvance; if (dist <= 0) { dist = 0; chestOut = true; spawn('chest', T.pick(LANES)); } }
+    const sp = speed * (1 + (1 - dist / TUNE.raftDist) * .6);
+    tTrash -= dt; tWave -= dt;
+    if (tTrash <= 0) {
+      tTrash = T.rnd(TUNE.raftEvery * .7, TUNE.raftEvery * 1.2);
+      const free = T.pick(LANES); LANES.filter(l => l !== free && Math.random() < (dist < TUNE.raftDist * .5 ? .6 : .4)).forEach(l => spawn(Math.random() < .3 ? 'emptyBox' : 'driftTrash', l));
+    }
+    if (tWave <= 0) { tWave = T.rnd(TUNE.raftWaveEvery * .7, TUNE.raftWaveEvery * 1.2); spawn('wave', 0); }
+    objs.forEach(o => {
+      o.y += sp * dt * scaleAt(o.y) * 1.25;
+      const s = scaleAt(o.y);
+      if (o.kind === 'wave') { T.place(o.e, 50, o.y); o.e.style.setProperty('--s', s); }
+      else { T.place(o.e, laneX(o.l, o.y), o.y); o.e.style.setProperty('--s', s); o.e.classList.toggle('in', o.y >= REACH[0] && o.y <= REACH[1] && Math.abs(o.l - lane) <= 1); }
+      // 부딪힘
+      if (!o.hit && o.y >= RAFT_Y - 4 && o.y <= RAFT_Y + 2) {
+        if (o.kind === 'wave') { o.hit = true; if (air <= 0) knock('큰 파도에 휩쓸렸다! 파도가 흰 줄에 닿을 때 점프해야 해.', TUNE.raftBack); else T.spark(rx, RAFT_Y - 6, 6); }
+        else if (o.l === lane && o.kind !== 'chest') { o.hit = true; knock(`${ITEMS[o.id].name}에 부딪혔다! ◀ ▶로 비켜 가자.`, TUNE.raftBack * .7); }
+      }
+      if (o.y > 100) { o.gone = true; o.e.remove(); if (o.kind === 'chest') { chestOut = false; dist = TUNE.raftDist * .15; T.toast('석함이 떠내려갔어요! 다시 쫓아가요'); T.mistake('miss'); } }
     });
-  }
+    objs = objs.filter(o => !o.gone);
+    prog();
+  });
   prog();
+  return () => document.removeEventListener('keydown', key);
 };
 
 /* 【삼성신화 ② 활쏘기로 살 땅 정하기】 드래그로 시위를 당겼다 놓는다. 바람에 화살이 휜다.
@@ -795,71 +841,99 @@ MOD.archery = T => {
   return () => flag.remove();
 };
 
-/* 【영등할망 ① 바닷속 씨앗 뿌리기】 꾹 누르면 잠수, 떼면 떠오른다. 숨 게이지가 0이면 강제로 떠오른다.
-   보따리의 씨앗을 알맞은 자리로 끌어다 놓는다: 소라·전복은 바위틈, 미역은 얕은 곳 */
-MOD.dive = T => {
-  T.bg('seabed', '귀덕리 복덕개');
-  T.todo('꾹 누르면 잠수해요. 보따리의 씨앗을 알맞은 자리로 끌어다 놓아요');
-  const SURF = TUNE.surface, SHALLOW = [SURF + 3, 44];
-  T.el('<span>얕은 곳 · 미역</span>', 50, (SHALLOW[0] + SHALLOW[1]) / 2, 'shallow');
-  const rocks = [[16, 70], [82, 62], [48, 86]].map(([x, y]) => ({ x, y, e: T.el(`${T.icon('rock')}<span class="lbl">바위틈</span>`, x, y, 'rock') }));
-  const diver = T.sprite(T.heroKey, 50, SURF, .12); diver.el.classList.add('diver');
-  const float = T.el(T.icon('tool_taewak'), 50, SURF - 2, 'taewak');
-  const say = T.el('', 50, SURF - 8, 'sumbi');
-  ['conchSeed', 'abaloneSeed', 'seaweedSeed'].forEach(id => { if (!T.inv.n(id)) T.inv.add(id, 2); });
-  const trash = ['emptyShell', 'netTrash', 'emptyShell', 'netTrash'].map(id => ({ id, x: T.rnd(14, 86), y: T.rnd(40, 88), ph: Math.random() * 6, e: null }));
-  trash.forEach(o => { o.e = T.el(T.icon(ITEMS[o.id].ic), o.x, o.y, 'trash'); });
-  let pressing = false, aim = null, breath = 1, forced = false, under = 0, planted = 0, busy = false, hintOn = null;
-  const bar = () => `<div class="hud-chip breath${breath < .3 ? ' low' : ''}">숨 <i><b style="width:${Math.round(breath * 100)}%"></b></i></div>`;
+/* 【영등할망 ① 박자 맞춰 씨 던지기】 해녀 8명이 나란히 서고, 나는 8번째다.
+   메트로놈(TUNE.bpm)에 맞춰 한 마디(8박) 동안 불빛이 1번부터 차례로 켜지고, 1~7번 해녀가 자기 박에 동작을 한다.
+   동작은 두 가지: ① 폴짝(작은 점프) ② 빙글 점프(높이 뛰며 돌기). 1~4번 동작이 5~8번에서 똑같이 되풀이되므로,
+   앞사람들을 보고 8번 불빛이 켜질 때 맞는 버튼을 정박 앞뒤 TUNE.beatWin초 안에 누른다.
+   마디마다 던지는 씨가 미역 → 소라 → 전복으로 바뀐다. TUNE.rhythmNeed마디를 연속으로 맞히면 끝. 틀리면 연속 횟수가 0이 된다.
+   PC에서는 키보드 ←/F = ①, →/J = ② 도 된다 */
+MOD.rhythm = T => {
+  T.bg('haenyeo', '귀덕리 복덕개');
+  T.todo('앞사람 동작을 보고, 8번(나) 불빛이 켜질 때 맞는 버튼을 눌러요');
+  const B = 60 / TUNE.bpm, BAR = B * 8, WIN = TUNE.beatWin, NEED = TUNE.rhythmNeed;
+  const SEEDS = ['seaweedSeed', 'conchSeed', 'abaloneSeed'];
+  const EASY = ['JJJJ', 'HHHH', 'JHJH', 'HJHJ'];
+  const HARD = ['JJJH', 'JHHH', 'HJJJ', 'JJHH', 'HHJJ', 'HJHH', 'JHJJ', 'HHHJ', 'HJJH', 'JHHJ'];
+  const XS = [7, 19, 31, 43, 55, 67, 79, 92], ROW = 66, LAMP = 44;
+  const actors = XS.map((x, i) => i < 7 ? T.sprite('npc_haenyeo', x, ROW, .12) : T.sprite(T.heroKey, x, ROW, .13));
+  const lamps = XS.map((x, i) => T.el(i < 7 ? String(i + 1) : '나', x, LAMP, 'lamp' + (i === 7 ? ' me' : '')));
+  const b1 = T.el('<b>①</b><span>폴짝</span><small>작게 점프</small>', 27, 88, 'rbtn j');
+  const b2 = T.el('<b>②</b><span>빙글 점프</span><small>높이 뛰며 돌기</small>', 73, 88, 'rbtn h');
+  const big = T.el('', 50, 22, 'rcount');
+  ['seaweedSeed', 'conchSeed', 'abaloneSeed'].forEach(id => T.inv.add(id, 3));
+  const pats = [];
+  const patOf = m => { while (pats.length <= m) pats.push(pats.length < 2 ? T.pick(EASY) : T.pick(Math.random() < .25 ? EASY : HARD)); return pats[m]; };
+  const actOf = (m, b) => patOf(m)[b % 4];
+  let st = -4 * B, lastNow = performance.now(), lastBeat = -99, streak = 0, best = 0, done = false, answered = -1, judged = -1, hintBars = 0;
+
   const prog = () => {
-    T.hud(`${bar()}<div class="hud-chip">🌱 심은 씨 ${planted} / 6</div>`);
-    if (planted >= 6 && !T.inv.bad()) T.done('바다 밭에 씨를 다 놓았어요!');
+    const m = Math.max(0, Math.floor(st / BAR)), sid = SEEDS[m % 3];
+    T.hud(`<div class="hud-chip">🎵 연속 ${streak} / ${NEED}</div><div class="hud-chip">${T.icon(ITEMS[sid].ic)} 이번 씨: ${ITEMS[sid].name}</div>`);
   };
-  T.onInv(prog);
-  const zoneOk = (id, p) => id === 'seaweedSeed' ? p.y >= SHALLOW[0] && p.y <= SHALLOW[1] + 3 : rocks.some(r => T.dist(p, r) < 11);
-  T.hint(() => { hintOn = true; document.querySelectorAll('.ob.rock, .ob.shallow').forEach(e => e.classList.add('hint')); });
-  T.ptr({ down(p) { pressing = true; aim = p; }, move(p) { if (pressing) aim = p; }, up() { pressing = false; } });
-  T.invDrag({
-    ids: ['conchSeed', 'abaloneSeed', 'seaweedSeed'],
-    start() { pressing = true; },
-    move(p) { aim = p; },
-    drop(id, p, onStage) {
-      pressing = false; if (!onStage) return;
-      if (diver.y < SURF + 3 || T.dist(p, diver) > TUNE.reach) { T.toast('잠수해서 가까이 가야 놓을 수 있어요'); return; }
-      if (!zoneOk(id, p)) {
-        T.warn(id === 'seaweedSeed' ? '미역은 햇빛이 드는 얕은 곳에 놓아야 한단다.' : `${ITEMS[id].name.replace(' 씨', '')}${id === 'conchSeed' ? '는' : '은'} 바위틈에 놓아야 한단다.`);
-        T.mistake('spot'); return;
-      }
-      T.inv.take(id); planted++; T.el(T.icon(ITEMS[id].ic), p.x, p.y, 'planted'); T.spark(p.x, p.y); T.Snd.pick(); prog();
+  function jump(a, kind) {
+    const el = a.rig.el;
+    const k = kind === 'H'
+      ? [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-55%) rotate(180deg)', offset: .45 }, { transform: 'translateY(-55%) rotate(360deg)', offset: .6 }, { transform: 'translateY(0) rotate(360deg)' }]
+      : [{ transform: 'translateY(0)' }, { transform: 'translateY(-18%)', offset: .45 }, { transform: 'translateY(0)' }];
+    el.animate(k, { duration: B * 1000 * (kind === 'H' ? 1.1 : .8), easing: 'ease-out' });
+  }
+  function toss(i, m) {
+    const sid = SEEDS[m % 3], x0 = XS[i], e = T.el(T.icon(ITEMS[sid].ic), x0, ROW - 12, 'rseed');
+    const tx = T.rnd(-12, 12) + (50 - x0) * .25, ty = T.rnd(-40, -34);
+    e.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: `translate(calc(-50% + ${tx * T.W() / 100}px), calc(-50% + ${ty * T.H() / 100 * .6}px)) scale(.8)`, offset: .5 }, { transform: `translate(calc(-50% + ${tx * T.W() / 100 * 1.4}px), calc(-50% + ${ty * T.H() / 100}px)) scale(.35)`, opacity: .9 }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
+    setTimeout(() => { T.spark(x0 + tx * 1.4, ROW - 12 + ty, 5); e.remove(); }, 900);
+  }
+  function beat(n) {
+    // n: 0부터 세는 전체 박. 음수는 시작 전 "하나 둘 셋 넷"
+    if (n < 0) { big.textContent = ['하나', '둘', '셋', '넷'][n + 4]; T.S.tone([n === -4 ? 988 : 784], .06, 'square', .05); return; }
+    big.textContent = '';
+    const m = Math.floor(n / 8), b = n % 8;
+    lamps.forEach((l, i) => l.classList.toggle('on', i === b));
+    T.S.tone([b === 0 ? 1175 : b === 7 ? 1568 : 880], .05, 'square', b === 7 ? .07 : .045);
+    if (b < 7) { const k = actOf(m, b); jump(actors[b], k); toss(b, m); }
+    if (b === 0) { prog(); b1.classList.remove('hint'); b2.classList.remove('hint'); }
+    if (b === 5 && hintBars > 0) { (actOf(m, 7) === 'J' ? b1 : b2).classList.add('hint'); hintBars--; }
+  }
+  function fail(msg) {
+    streak = 0; prog(); T.warn(msg); T.mistake('beat');
+  }
+  function press(kind) {
+    if (done) return;
+    const now = performance.now(), t = st + Math.min(.05, (now - lastNow) / 1000);
+    (kind === 'J' ? b1 : b2).animate([{ transform: 'translate(-50%,-50%) scale(.9)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 160 });
+    jump(actors[7], kind);
+    if (t < 0) return;
+    const m = Math.round((t - 7 * B) / BAR), target = m * BAR + 7 * B;
+    if (Math.abs(t - target) > WIN || m < 0) { fail('박자가 어긋났구나. 8번 불빛이 켜지는 순간에 눌러 다오.'); return; }
+    if (answered === m) return;
+    answered = m;
+    if (actOf(m, 7) !== kind) { fail(`앞사람들을 잘 보렴. 이번엔 ${actOf(m, 7) === 'J' ? '① 폴짝이었' : '② 빙글 점프였'}단다.`); return; }
+    toss(7, m); streak++; best = Math.max(best, streak); T.Snd.pick(); T.spark(XS[7], ROW - 14, 6); prog();
+    if (streak >= NEED) {
+      done = true; lamps.forEach(l => l.classList.remove('on'));
+      big.textContent = '🌊 다 뿌렸다!';
+      setTimeout(() => T.done('미역·소라·전복 씨를 바다 밭에 다 뿌렸어요!'), 600);
     }
-  });
+  }
+  T.hint(() => { hintBars = 2; });
+  T.ptr({ down(p, t) { const e = t.closest && t.closest('.rbtn'); if (e) press(e === b1 ? 'J' : 'H'); } });
+  const key = e => {
+    if (e.repeat) return;
+    if (['ArrowLeft', 'f', 'F', '1'].includes(e.key)) { e.preventDefault(); press('J'); }
+    else if (['ArrowRight', 'j', 'J', '2'].includes(e.key)) { e.preventDefault(); press('H'); }
+  };
+  document.addEventListener('keydown', key);
   T.tick((dt, now) => {
-    if (busy) return;
-    const down = pressing && !forced;
-    if (down && aim) {
-      const tx = Math.max(8, Math.min(92, aim.x)), ty = Math.max(SURF, Math.min(92, aim.y));
-      const dx = (tx - diver.x) * T.ar(), dy = ty - diver.y, d = Math.hypot(dx, dy);
-      if (d > .5) { const st = Math.min(d, TUNE.dive * dt); diver.set(diver.x + dx / d * st / T.ar(), diver.y + dy / d * st); if (Math.abs(dx) > .4) diver.rig.facing = dx < 0 ? -1 : 1; }
-    } else if (diver.y > SURF) diver.set(diver.x, Math.max(SURF, diver.y - TUNE.rise * dt));
-    const isUnder = diver.y > SURF + 2;
-    if (isUnder) { under += dt; breath -= dt / TUNE.breathSec; }
-    else {
-      if (under > .8) { T.S.sumbi(); say.textContent = '호오이~'; say.classList.remove('on'); void say.offsetWidth; say.classList.add('on'); }
-      under = 0; breath = Math.min(1, breath + dt * .6); forced = false;
-    }
-    if (breath <= 0 && !forced) { breath = 0; forced = true; T.warn('숨이 차구나! 얼른 물 위로 올라가렴.'); T.mistake('breath'); }
-    diver.el.classList.toggle('under', isUnder);
-    T.place(float, diver.x, SURF - 2);
-    trash.forEach(o => {
-      if (o.taken) return; o.ph += dt; T.place(o.e, o.x + Math.sin(o.ph) * 1.5, o.y + Math.cos(o.ph * .8));
-      if (isUnder && T.dist(o, diver) < 8) {
-        o.taken = true; o.e.remove(); busy = true; pressing = false;
-        T.get(o.id).then(() => { busy = false; });
-      }
-    });
-    if (Math.floor(now / 200) !== Math.floor((now - dt * 1000) / 200)) prog();
+    if (done) return;
+    st += dt; lastNow = now || performance.now();
+    const n = Math.floor(st / B);
+    if (n !== lastBeat) { for (let k = lastBeat + 1; k <= n; k++) if (k >= -4) beat(k); lastBeat = n; }
+    // 8번 박을 그냥 지나치면 놓친 것
+    const m = Math.floor((st - 7 * B - WIN) / BAR);
+    if (m >= 0 && m > judged) { judged = m; if (answered < m) { answered = m; fail('박자를 놓쳤구나. 8번 불빛이 켜질 때 눌러 다오.'); } }
   });
   prog();
+  return () => document.removeEventListener('keydown', key);
 };
 
 /* 【영등할망 ② 배웅 짚배 띄우기】 칠머리당에서 짚배를 엮고, 제물을 드래그해서 싣는다(상한 음식은 버리기).
@@ -926,15 +1000,16 @@ MOD.boat = T => {
     T.el(T.icon('strawBoat'), 50, 74, 'boat tap');
     T.el('<span>우도 ➜</span>', 88, 30, 'udo');
     flagEl = T.el('<i class="pole"></i><i class="cloth"></i>', 72, 58, 'windflag-map');
-    phase = 3; dir = 1; flagT = 0; setFlag();
+    phase = 3; dir = 1; flagT = 0; setFlag(); T.tick(flagTick);
   }
   const root = () => document.querySelector('#tk');
   function setFlag() { if (flagEl) { flagEl.style.setProperty('--a', DIRS[dir].a + 'deg'); flagEl.classList.toggle('good', dir === 0); } }
-  T.tick(dt => {
+  // 깃발 돌리기. T.clear()가 타이머를 지우므로 바닷가로 옮긴 뒤(shore)에 단다
+  const flagTick = dt => {
     if (phase !== 3 || launched) return;
     flagT += dt * 1000;
     if (flagT > TUNE.flagTurnMs) { flagT = 0; dir = Math.random() < TUNE.flagRightRate ? 0 : 1 + Math.floor(Math.random() * 3); setFlag(); }
-  });
+  };
   function launch() {
     if (dir !== 0) { T.warn(`지금은 바람이 ${DIRS[dir].name}으로 부는구나. 우도 쪽으로 불 때 띄우렴.`); T.mistake('wind'); return; }
     launched = true; const b = document.querySelector('.ob.boat'); b.classList.add('sail'); T.S.splash(); T.Snd.done();
@@ -949,22 +1024,25 @@ MOD.boat = T => {
    1단계 빠른 아이 → 2단계 덤불에 숨는 아이 → 3단계 둘이 반대로 도망가는 아이 */
 MOD.kids = T => {
   T.bg('songdang', '송당 들판, 당오름 숲');
-  T.todo('뛰어다니는 아이를 탭해서 잡아요. 엿을 끌어다 놓으면 멈춰요');
+  T.todo('아이마다 3초 안에 탭해서 잡아요! 놓치면 달아나서 그 단계를 처음부터 해요');
   const STAGES = [
     { kids: ['kid1', 'kid2'], kind: 'fast', msg: '1단계: 재빠른 아이들!' },
     { kids: ['kid3', 'kid4'], kind: 'hide', msg: '2단계: 덤불에 숨는 아이들! 덤불을 탭하면 튀어나와요' },
     { kids: ['kid1', 'kid2'], kind: 'pair', msg: '3단계: 짝지어 반대로 도망가는 아이들!' }
   ];
   const bushes = [[18, 44], [80, 40], [30, 80], [74, 78]].map(([x, y]) => ({ x, y, e: T.el(T.icon('bush'), x, y, 'bush tap'), kid: null }));
+  let stCaught = 0, resetting = false;
   let st = 0, kids = [], caught = 0, total = STAGES.reduce((a, s) => a + s.kids.length, 0), cursor = null, yeots = [], slow = 0;
   const prog = () => T.hud(`<div class="hud-chip">🧒 데려온 아이 ${caught} / ${total}</div><div class="hud-chip">${STAGES[Math.min(st, 2)].msg.split(':')[0]}</div>`);
   function startStage() {
     const S = STAGES[st]; T.toast(S.msg);
+    stCaught = 0; resetting = false;
     kids = S.kids.map((key, i) => {
       const k = T.sprite(key, S.kind === 'pair' ? 50 : T.rnd(20, 80), S.kind === 'pair' ? 60 : T.rnd(40, 80), .12);
       k.el.classList.add('kid', 'tap'); if (st === 2) k.el.classList.add('twin' + i);
+      const ring = document.createElement('i'); ring.className = 'kt'; k.el.appendChild(ring);
       const a = S.kind === 'pair' ? (i ? 0 : Math.PI) : Math.random() * Math.PI * 2;
-      Object.assign(k, { vx: Math.cos(a), vy: Math.sin(a), turn: T.rnd(.8, 1.8), hide: null, stun: 0, eat: 0, kind: S.kind, mate: null });
+      Object.assign(k, { vx: Math.cos(a), vy: Math.sin(a), turn: T.rnd(.8, 1.8), hide: null, stun: 0, eat: 0, kind: S.kind, mate: null, left: TUNE.kidLimit + i * .4, ring });
       return k;
     });
     if (S.kind === 'pair') { kids[0].mate = kids[1]; kids[1].mate = kids[0]; }
@@ -980,7 +1058,7 @@ MOD.kids = T => {
     }
   });
   function catchKid(k) {
-    k.caught = true; caught++; T.Snd.pick(); T.spark(k.x, k.y - 6);
+    k.caught = true; caught++; stCaught++; T.Snd.pick(); T.spark(k.x, k.y - 6);
     k.el.classList.add('gone'); setTimeout(() => k.rig.destroy(), 700);
     kids = kids.filter(o => o !== k); prog();
     if (!kids.length) {
@@ -988,6 +1066,15 @@ MOD.kids = T => {
       if (st < STAGES.length) setTimeout(startStage, 900);
       else setTimeout(yard, 900);
     }
+  }
+  // 3초 안에 못 잡으면 아이가 화면 밖으로 달아나고, 이 단계를 처음부터 다시 한다
+  function flee(k) {
+    if (resetting) return; resetting = true;
+    T.warn('아이가 달아났어요! 3초 안에 잡아야 해요. 이 단계를 처음부터 다시 해요'); T.mistake('flee');
+    kids.forEach(o => { o.fled = true; o.hide = null; o.el.hidden = false; o.ring.remove(); o.rig.pose('idle'); o.walkTo(o === k ? (o.x < 50 ? -12 : 112) : o.x, o === k ? o.y : o.y, 90); o.el.classList.add(o === k ? 'flee' : 'gone'); setTimeout(() => o.rig.destroy(), 900); });
+    bushes.forEach(b => { b.kid = null; });
+    caught -= stCaught; stCaught = 0; kids = []; prog();
+    setTimeout(startStage, 1600);
   }
   T.ptr({
     down(p, t) {
@@ -998,7 +1085,7 @@ MOD.kids = T => {
       const be = t.closest && t.closest('.bush');
       if (be) {
         const b = bushes.find(o => o.e === be);
-        if (b.kid) { const k = b.kid; b.kid = null; k.hide = null; k.el.hidden = false; k.stun = .9; k.set(b.x, b.y + 4); b.e.classList.add('shake'); setTimeout(() => b.e.classList.remove('shake'), 400); T.toast('아이가 튀어나왔다!'); }
+        if (b.kid) { const k = b.kid; b.kid = null; k.hide = null; k.el.hidden = false; k.stun = .5; k.left = TUNE.kidLimit; k.set(b.x, b.y + 4); b.e.classList.add('shake'); setTimeout(() => b.e.classList.remove('shake'), 400); T.toast('아이가 튀어나왔다!'); }
         else T.mistake('bush');
         return;
       }
@@ -1010,7 +1097,9 @@ MOD.kids = T => {
     slow = Math.max(0, slow - dt); if (!slow) kids.forEach(k => k.el.classList.remove('hint'));
     yeots.forEach(y => { y.t -= dt; if (y.t <= 0) { y.e.remove(); y.gone = true; } }); yeots = yeots.filter(y => !y.gone);
     kids.forEach(k => {
-      if (k.hide) { k.hide.t -= dt; if (k.hide.t <= 0) { const b = k.hide.b; b.kid = null; k.hide = null; k.el.hidden = false; k.set(b.x, b.y + 4); } return; }
+      if (resetting) return;
+      if (!k.hide) { k.left -= dt * (slow ? .5 : 1); k.ring.style.setProperty('--p', Math.max(0, k.left / TUNE.kidLimit)); k.ring.dataset.s = Math.max(0, Math.ceil(k.left)); k.ring.classList.toggle('low', k.left < 1); if (k.left <= 0) { flee(k); return; } }
+      if (k.hide) { k.hide.t -= dt; if (k.hide.t <= 0) { const b = k.hide.b; b.kid = null; k.hide = null; k.el.hidden = false; k.left = TUNE.kidLimit; k.set(b.x, b.y + 4); } return; }
       if (k.stun > 0) { k.stun -= dt; k.rig.walking = false; return; }
       const y = yeots.find(o => T.dist(o, k) < TUNE.yeotR);
       if (y) {
