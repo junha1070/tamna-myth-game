@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신들의 섬, 탐라 · 콘셉트 보드</title>
+<link rel="icon" type="image/png" href="play/favicon.png">
+<style>
+  /* 게임(play/style.css)에서 쓰는 실제 색 */
+  :root{
+    --sea:#12324A; --deep:#0A1F30;     /* 쪽빛 한지 배경 */
+    --gold:#E8B84A; --gold-2:#F6D98A;  /* 금빛 버튼 */
+    --ink:#F5F1E6; --ink-2:#C9D3CC;    /* 크림 글자 */
+    --paper:#F6EFDD; --paper-ink:#2A2418; --kraft:#B99A6C; /* 종이 카드 */
+    --line:rgba(245,241,230,.16); --card:rgba(245,241,230,.07);
+  }
+  *{box-sizing:border-box;margin:0}
+  body{
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);
+    background:radial-gradient(ellipse at 50% 0%,#1d4a63,var(--sea) 55%,var(--deep)) fixed;
+    min-height:100vh;padding:20px 26px;
+  }
+  .board{max-width:1340px;margin:0 auto;display:grid;gap:14px;grid-template-columns:1fr 1.05fr 1.05fr}
+  header{grid-column:1/-1;display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--line);padding-bottom:12px}
+  header img{width:86px;height:56px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+  header .t small{display:block;font-size:12px;color:var(--gold-2);font-weight:700;letter-spacing:.5px}
+  header h1{font-size:26px;letter-spacing:-.5px;white-space:nowrap}
+  header h1 em{font-style:normal;color:var(--gold)}
+  header p{margin-left:auto;font-size:15px;font-weight:700;color:var(--ink-2);text-align:right;line-height:1.5}
+  header p b{color:var(--gold-2)}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  section h2{font-size:12px;font-weight:800;color:var(--gold-2);letter-spacing:.6px;margin-bottom:12px}
+  .col{display:flex;flex-direction:column;gap:14px}
+
+  /* 색 */
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .sw .chip{height:52px;border-radius:12px;border:1px solid var(--line)}
+  .sw b{display:block;font-size:13px;margin-top:6px}
+  .sw code{font-size:11px;color:var(--ink-2)}
+  .sw span{display:block;font-size:11px;color:var(--ink-2);margin-top:2px;line-height:1.35}
+
+  /* 버튼: 게임과 같은 모양 */
+  .btn{font:inherit;min-height:44px;border-radius:14px;padding:10px 16px;font-weight:700;font-size:15px;
+    background:var(--card);border:1px solid var(--line);color:var(--ink);cursor:pointer;transition:transform .15s}
+  .btn:active{transform:scale(.97)}
+  .btn.big{width:100%;min-height:52px;font-size:16px}
+  .btn.primary{background:linear-gradient(180deg,var(--gold-2),var(--gold));color:#2a1f05;border:0;box-shadow:0 8px 24px rgba(232,184,74,.25)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .stack{display:flex;flex-direction:column;gap:8px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+
+  /* 신 카드 */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .card{border-radius:16px;overflow:hidden;border:2px solid var(--line);background:var(--paper);color:var(--paper-ink);position:relative}
+  .card .art{height:96px;display:grid;place-items:end center;background:linear-gradient(180deg,#e9dcc0,#d8c49c)}
+  .card .art img{height:92px}
+  .card .c-body{padding:8px 10px 10px;border-top:4px solid var(--c)}
+  .card h3{font-size:14px}
+  .card p{font-size:11.5px;line-height:1.4;color:#5a4a2a;margin-top:3px}
+  .card .done{position:absolute;top:6px;right:6px;padding:3px 8px;border-radius:99px;background:var(--gold);color:#2a1f05;font-size:11px;font-weight:800}
+
+  /* 획득 팝업 */
+  .gp-card{padding:14px 14px 12px;border-radius:20px;background:#fffaf0;color:var(--paper-ink);text-align:center;border:3px solid var(--kraft);box-shadow:0 5px 0 rgba(120,90,50,.3)}
+  .gp-card img{width:70px;height:70px}
+  .gp-card h3{font-size:18px;margin:2px 0 10px}
+  .gp-card .btn{color:var(--paper-ink);background:#efe4cc;border:2px solid var(--kraft);min-height:48px}
+  .gp-card .btn.primary{background:linear-gradient(180deg,var(--gold-2),var(--gold));border:0}
+
+  /* 안내 문구 */
+  .copy{display:flex;flex-direction:column;gap:8px}
+  .todo{padding:9px 12px;border-radius:12px;background:rgba(4,16,26,.72);border:1px solid var(--line);font-size:14px;font-weight:700}
+  .dialog{display:flex;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(7,20,30,.93);border:1px solid var(--line)}
+  .dialog img{width:46px;height:46px;object-fit:contain;flex:none;background:rgba(245,241,230,.08);border-radius:12px}
+  .dialog b{font-size:12px;color:var(--gold-2)}
+  .dialog p{font-size:13.5px;line-height:1.45;margin-top:2px}
+  .dialog span{display:block;font-size:11px;color:var(--ink-2);margin-top:3px}
+  .warn{display:flex;gap:8px;align-items:center;padding:9px 12px;border-radius:14px;background:#fff1ec;color:#3a1a12;border:2px solid #e0463a;font-size:13px;line-height:1.4;font-weight:600}
+  .lock{padding:9px 12px;border-radius:12px;background:rgba(60,10,6,.9);border:2px solid #ff6b5b;font-size:12.5px;line-height:1.45}
+  .lock b{display:block;font-size:13.5px}
+  .lock em{font-style:normal;color:#ffd54a}
+  .hint{padding:8px 12px;border-radius:99px;background:rgba(4,16,26,.85);border:1px solid var(--gold);font-size:13px;font-weight:700;text-align:center}
+  .narr{padding:10px 12px;border-radius:14px;background:var(--paper);color:var(--paper-ink);font-size:13px;line-height:1.5;border:2px solid var(--kraft)}
+  .narr small{display:block;font-size:11px;font-weight:800;color:#8a6a3a;margin-bottom:2px}
+  .rules{font-size:12px;color:var(--ink-2);line-height:1.65;margin-top:10px}
+  .rules b{color:var(--ink)}
+  .lbl{font-size:11px;color:var(--ink-2);margin:10px 0 6px;font-weight:700}
+  .heroes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hero{font:inherit;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:6px 6px 8px;text-align:center;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .hero img{height:84px;display:block;margin:0 auto 4px}
+  .hero.on{border-color:var(--gold);background:rgba(232,184,74,.16)}
+  @media (max-width:1000px){.board{grid-template-columns:1fr} header{flex-wrap:wrap} header p{margin-left:0;text-align:left} header h1{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="board">
+  <header>
+    <img src="play/assets/bg/bg_title.webp" alt="">
+    <div class="t"><small>제주 신화 여행 게임 · 콘셉트 보드</small><h1>신들의 섬, <em>탐라</em></h1></div>
+    <p>제주 신을 도와 <b>신화를 완성</b>하고,<br>그 신화가 깃든 <b>장소로 직접</b> 떠나는 여행 게임</p>
+  </header>
+
+  <!-- 1열: 색 · 버튼 -->
+  <div class="col">
+    <section>
+      <h2>색 · 쪽빛 한지와 금빛</h2>
+      <div class="swatches">
+        <div class="sw"><div class="chip" style="background:var(--sea)"></div><b>쪽빛 한지</b><code>#12324A</code><span>배경, 밤바다</span></div>
+        <div class="sw"><div class="chip" style="background:var(--gold)"></div><b>금빛</b><code>#E8B84A</code><span>주요 버튼, 완료 표시</span></div>
+        <div class="sw"><div class="chip" style="background:var(--ink)"></div><b>크림</b><code>#F5F1E6</code><span>글자, 종이 카드</span></div>
+        <div class="sw"><div class="chip" style="background:var(--kraft)"></div><b>크라프트지</b><code>#B99A6C</code><span>팝업 테두리, 종이 결</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>버튼</h2>
+      <div class="stack">
+        <button class="btn big primary">🎮 게임하기</button>
+        <button class="btn big">🗺️ 여행하기</button>
+        <button class="btn big">📖 기록 확인하기</button>
+      </div>
+      <div class="row2">
+        <button class="btn primary">다음 이야기 ▸</button>
+        <button class="btn" disabled>다음 이야기 ▸</button>
+        <button class="btn">💬 대화하기</button>
+        <button class="btn">건너뛰기 ▸▸</button>
+      </div>
+      <p class="lbl">주인공 선택</p>
+      <div class="heroes" id="heroes">
+        <button class="hero"><img src="play/assets/sp/boy.webp" alt="">남자 주인공</button>
+        <button class="hero on"><img src="play/assets/sp/girl.webp" alt="">여자 주인공</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 2열: 카드 -->
+  <section>
+    <h2>카드 · 종이 무대</h2>
+    <div class="cards">
+      <div class="card" style="--c:#c99a5b"><span class="done">✓ 완료</span><div class="art"><img src="play/assets/sp/seolmundae.webp" alt=""></div><div class="c-body"><h3>설문대할망</h3><p>한라산과 오름을 만든 거인 여신</p></div></div>
+      <div class="card" style="--c:#5f8fc0"><div class="art"><img src="play/assets/sp/jacheongbi.webp" alt=""></div><div class="c-body"><h3>자청비</h3><p>사랑과 모험 끝에 농경신이 된 여신</p></div></div>
+      <div class="card" style="--c:#7d9a6a"><div class="art"><img src="play/assets/sp/samsin.webp" alt=""></div><div class="c-body"><h3>삼성신화</h3><p>땅에서 솟아 탐라국을 세운 세 신인</p></div></div>
+      <div class="card" style="--c:#4f9aa6"><div class="art"><img src="play/assets/sp/yeongdeung.webp" alt=""></div><div class="c-body"><h3>영등할망</h3><p>바다와 해녀를 지키는 바람의 여신</p></div></div>
+      <div class="card" style="--c:#9a5a7a"><div class="art"><img src="play/assets/sp/baekjudo.webp" alt=""></div><div class="c-body"><h3>백주또</h3><p>제주 마을 당신(堂神)들의 어머니 신</p></div></div>
+    </div>
+    <p class="lbl">획득 팝업</p>
+    <div class="gp-card">
+      <img src="play/assets/ic/soil.webp" alt="">
+      <h3>고른 흙 획득!</h3>
+      <div class="row2" style="margin-top:0">
+        <button class="btn primary">👜 보관하기</button>
+        <button class="btn">🗑️ 버리기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3열: 안내 문구 -->
+  <section>
+    <h2>안내 문구</h2>
+    <div class="copy">
+      <div class="todo">설문대할망을 찾아가 보자</div>
+      <div class="dialog">
+        <img src="play/assets/sp/seolmundae.webp" alt="">
+        <div><b>설문대할망</b><p>하루야, 한라산 기슭에서 고른 흙만 골라 담아 주겠니? 내 치마폭에 담아 오름을 만들련다.</p><span>▸ 눌러서 계속</span></div>
+      </div>
+      <div class="warn">⚠️ 돌이 잔뜩 섞인 흙으로는 오름을 빚을 수 없단다. 보따리에서 버려 다오.</div>
+      <div class="lock"><b>⚠️ 진행이 잠겼어요</b>보따리에서 <em>돌 섞인 흙</em>을 눌러 버려야 계속할 수 있어요.</div>
+      <div class="hint">💡 힌트! 반짝이는 곳을 보세요</div>
+      <div class="narr"><small>이야기 장면</small>할망이 치마폭의 흙을 쏟자 땅이 불끈 솟아 한라산이 되었다. 하루는 눈이 휘둥그레졌다.</div>
+      <div class="todo" style="font-weight:600">여기서 약 1.2km · 200m 안에 들어가면 아이템을 받아요</div>
+    </div>
+    <p class="rules"><b>말투</b> · 안내는 짧은 해요체 · 신은 정겨운 옛말투로 닉네임을 부름 · 틀려도 탓하지 않고 다음 행동을 알려 줌 · 이야기 장면은 그림책 문장</p>
+  </section>
+</div>
+<script>
+  document.getElementById('heroes').addEventListener('click',e=>{
+    const b=e.target.closest('.hero'); if(!b) return;
+    document.querySelectorAll('.hero').forEach(x=>x.classList.toggle('on',x===b));
+  });
+</script>
+</body>
+</html>
