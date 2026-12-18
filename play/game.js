@@ -57,7 +57,7 @@ const DB = {
 /* ================= 화면 전환 ================= */
 let cur = 'main', mapBgm = 'bgm_title';
 function go(name) {
-  if (cur === 'travel' && name !== 'travel') Travel.stop();
+  if (cur === 'travel' && name !== 'travel') { Travel.stop(); if (typeof Fairy !== 'undefined') Fairy.close(); }
   cur = name;
   $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
   if (name === 'hero') openHero();
@@ -456,7 +456,7 @@ const Travel = (() => {
   function start() {
     $('#testPanel').hidden = !testOn && !fake;
     $('#testSel').innerHTML = PLACES.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
-    render(); initMap();
+    render(); initMap(); setTimeout(() => { if (typeof Fairy !== 'undefined') Fairy.onPos(); }, 400);
     if (fake) { msg(`테스트 모드: ${nearestName()} 근처에 있는 척하는 중이에요.`, 'ok'); return; }
     if (!window.isSecureContext) { msg('위치 기능은 HTTPS 주소에서만 동작해요. https:// 로 시작하는 주소로 열어 주세요.', 'warn'); return; }
     if (!navigator.geolocation) { msg('이 기기나 브라우저는 위치 기능을 지원하지 않아요.', 'warn'); return; }
@@ -464,7 +464,7 @@ const Travel = (() => {
     watchId = navigator.geolocation.watchPosition(p => {
       real = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
       if (!fake) msg(`내 위치를 받고 있어요 (오차 약 ${Math.round(real.acc)}m)`, 'ok');
-      render(); updateMap();
+      render(); updateMap(); if (typeof Fairy !== 'undefined') Fairy.onPos();
     }, err => {
       if (err.code === 1) msg('위치 권한이 거부되었어요. 브라우저 설정에서 이 사이트의 위치 권한을 허용한 뒤 다시 열어 주세요.', 'warn');
       else msg('GPS 신호를 잡지 못했어요. 하늘이 잘 보이는 곳으로 옮기거나 잠시 뒤 다시 시도해 주세요.', 'warn');
@@ -495,6 +495,7 @@ const Travel = (() => {
     const fx = document.createElement('div'); fx.className = 'get-fx';
     fx.innerHTML = `<div class="box"><div class="big">${p.icon}</div><p>「${esc(p.item)}」 획득!</p><p style="font-size:14px;font-weight:500;color:var(--ink-2)">기록 확인하기에서 볼 수 있어요</p></div>`;
     fx.onclick = () => fx.remove(); document.body.appendChild(fx); setTimeout(() => fx.remove(), 2600);
+    if (typeof Fairy !== 'undefined') Fairy.gotItem(p);
     render();
   });
   $('#places').addEventListener('change', async e => {
@@ -564,13 +565,15 @@ const Travel = (() => {
     const p = PLACES.find(x => x.id === $('#testSel').value);
     fake = { lat: p.lat + .0004, lng: p.lng + .0004 };
     msg(`테스트 모드: ${p.name} 근처에 있는 척하는 중이에요.`, 'ok');
-    render(); updateMap(); if (lmap) lmap.setView([fake.lat, fake.lng], 14);
+    render(); updateMap(); if (lmap) lmap.setView([fake.lat, fake.lng], 14); if (typeof Fairy !== 'undefined') Fairy.onPos();
   });
   $('#btnFakeOff').addEventListener('click', () => {
     fake = null; msg(real ? `내 위치를 받고 있어요 (오차 약 ${Math.round(real.acc)}m)` : '실제 위치를 기다리는 중이에요…', real ? 'ok' : '');
     render(); updateMap();
   });
 
+  // AI귤요정(js/fairy.js)이 위치·아이템·깬 신을 읽는 창구
+  window.TravelInfo = { here, distM, fmt, S: () => S };
   return { start, stop };
 })();
 
