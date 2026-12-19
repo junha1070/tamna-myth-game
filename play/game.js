@@ -182,6 +182,11 @@ const Game = (() => {
   function setTarget(e) {
     const r = map.getBoundingClientRect();
     target = { x: Math.min(95, Math.max(5, (e.clientX - r.left) / r.width * 100)), y: Math.min(95, Math.max(16, (e.clientY - r.top) / r.height * 100)) };
+    // 신을 누르면 신과 겹쳐 뒤에 숨지 않게 신 옆에 선다
+    const gd = G ? G.map.god : { x: -999, y: -999 }, gx = (target.x - gd.x) / 100 * r.width, gy = (target.y - gd.y) / 100 * r.height;
+    if (gx * gx + gy * gy < 75 * 75 || (Math.abs(gx) < 45 && gy < 0 && gy > -170)) {
+      target = { x: Math.min(95, Math.max(5, gd.x + (pos.x < gd.x ? -1 : 1) * 70 / r.width * 100)), y: Math.min(95, gd.y + 3) };
+    }
     const t = $('#target'); t.hidden = false; t.style.left = target.x + '%'; t.style.top = target.y + '%';
   }
   map.addEventListener('pointerdown', e => {
@@ -317,7 +322,7 @@ const Game = (() => {
       const show = () => {
         full = fill(lines[li]); ci = 0; txt.textContent = '';
         clearInterval(timer); face.talking = true; god.talking = true;
-        voice = vkey ? Voice.play(`${G.id}_${vkey}_${li}`) : null;
+        voice = vkey && !(G.muteV || []).includes(`${vkey}_${li}`) ? Voice.play(`${G.id}_${vkey}_${li}`) : null;
         if (voice) { voice.addEventListener('ended', quiet); voice.addEventListener('error', () => { voice = null; quiet(); }); }
         timer = setInterval(() => { ci++; txt.textContent = full.slice(0, ci); if (ci >= full.length) { clearInterval(timer); quiet(); } }, 34);
       };
@@ -646,8 +651,8 @@ const Records = (() => {
   function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   async function card() {
     const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
-    try { await document.fonts.load('40px BMEuljiro10'); } catch (e) { /* 기본 글꼴 */ }
-    const F = (s, w = 800) => `${w} ${s}px "BMEuljiro10", Pretendard, "Malgun Gothic", sans-serif`;
+    try { await document.fonts.load('40px BMOrae'); } catch (e) { /* 기본 글꼴 */ }
+    const F = (s, w = 400) => `${w} ${s}px "BMOrae", Pretendard, "Malgun Gothic", sans-serif`;
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#12324A'); g.addColorStop(1, '#0b1f2e'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.strokeStyle = '#E8B84A'; c.lineWidth = 6; rrect(c, 28, 28, W - 56, H - 56, 36); c.stroke();
     c.textAlign = 'center'; c.fillStyle = '#E8B84A'; c.font = F(34, 400); c.fillText('제주 신화 여행 게임', W / 2, 112);
@@ -681,7 +686,7 @@ const Records = (() => {
         c.fillStyle = 'rgba(7,20,30,.7)'; rrect(c, bx + 18, by + bh - 66, Math.min(bw - 36, 40 + last.placeName.length * 28), 48, 16); c.fill();
         c.fillStyle = '#F5F1E6'; c.font = F(26, 700); c.fillText('📍 ' + last.placeName, bx + 36, by + bh - 33); }
     } else { c.textAlign = 'center'; c.fillStyle = 'rgba(245,241,230,.5)'; c.font = F(30, 700); c.fillText('여행하기에서 사진을 찍으면 여기에 담겨요', W / 2, by + bh / 2); }
-    c.textAlign = 'center'; c.fillStyle = '#B99A6C'; c.font = F(26, 700); c.fillText('junha1070.github.io/tamna-myth-game/play', W / 2, H - 70);
+    c.textAlign = 'center'; c.fillStyle = '#B99A6C'; c.font = F(26, 700); c.fillText((location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, ''), W / 2, H - 70);
     return new Promise(res => cv.toBlob(res, 'image/png'));
   }
   $('#btnRecShare').addEventListener('click', async () => {
