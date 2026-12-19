@@ -1,19 +1,17 @@
 /* AI귤요정 — 여행하기 화면 도우미의 대사 데이터
    실제 AI는 쓰지 않는다. 버튼마다 이 데이터로 답한다.
-   장소 이야기(story)는 게임 속 이야기 장면 자막(js/paper.js의 CUTS)에서 가져오고, 새로 지어내지 않는다.
-   story: [신 id, 장면 묶음(anim1·anim2·final), 몇 번째부터, 몇 번째 전까지] */
+   장소 소개와 예절만 담고, 새 이야기를 지어내지 않는다. */
 
 const FAIRY = {
   name: 'AI귤요정',
   greet: '혼저옵서예~ 저는 AI귤요정이에요. 궁금한 것을 물어보세요♥',
-  unknown: '음… 그건 저장된 정보에는 없어요. 아래 버튼 중에서 골라 보시겠어요?',
+  unknown: '음… 그건 저장된 정보에는 없어요. 추천 질문을 눌러 보시겠어요?',
 
   questions: [
     { id: 'screen', label: '📍 이 화면은 뭐예요?' },
     { id: 'item', label: '🎁 아이템은 어떻게 받아요?' },
     { id: 'camera', label: '📷 카메라는 뭐예요?' },
     { id: 'where', label: '🗺️ 어디 가 보면 좋아요?' },
-    { id: 'story', label: '📜 여기엔 어떤 이야기가 있어요?' },
     { id: 'game', label: '🎮 게임 속 그 장면은?' },
     { id: 'manners', label: '🙏 여기서 지킬 예절은?' }
   ],
@@ -43,51 +41,35 @@ const FAIRY = {
   places: {
     eorimok: {
       about: '한라산 탐방로 입구라, 산과 오름을 만든 거인 여신 이야기를 느끼기 좋아요',
-      teaser: '여기엔 산과 오름을 빚은 거인 여신의 비밀이 있어요… 가 보면 알려 드릴게요!',
-      story: [['seolmundae', 'anim1'], ['seolmundae', 'final']],
       manners: '한라산 탐방로예요. 정해진 길로만 다니고, 쓰레기는 꼭 되가져가 주세요!'
     },
     muljangori: {
       about: '설문대할망 이야기가 깃든 곳이에요',
       caution: '물장오리는 출입이 제한될 수 있는 곳이에요. 가기 전에 꼭 미리 확인해 주세요!',
-      teaser: '여기엔 거인 여신과 명주 속옷에 얽힌 비밀이 있어요… 가 보면 알려 드릴게요!',
-      story: [['seolmundae', 'anim2']],
       manners: '출입이 제한될 수 있는 곳이라 들어가도 되는지 먼저 확인해 주세요. 자연을 그대로 두고 조용히 둘러봐 주세요!'
     },
     minsokchon: {
       about: '옛 제주 농촌 마을 모습을 보며 농경신 이야기를 떠올릴 수 있어요',
-      teaser: '여기엔 하늘에서 씨앗을 가져온 여신의 비밀이 있어요… 가 보면 알려 드릴게요!',
-      story: [['jacheongbi', 'anim2'], ['jacheongbi', 'final']],
       manners: '옛집과 물건은 소중한 전시물이에요. 손으로 만지지 말고 눈으로 봐 주세요!'
     },
     samseonghyeol: {
       about: '제주시내에 있어 찾아가기 쉽고, 세 신인이 솟아난 곳이에요',
-      teaser: '여기엔 땅에서 솟아난 세 신의 비밀이 있어요… 가 보면 알려 드릴게요!',
-      story: [['samsin', 'anim1', 0, 1], ['samsin', 'final']],
       manners: '세 신인을 기리는 곳이에요. 조용히 걸으며 둘러봐 주세요!'
     },
     honinji: {
       about: '세 신인이 벽랑국 공주들과 혼인한 곳이에요',
-      teaser: '여기엔 바다를 건너온 나무 상자의 비밀이 있어요… 가 보면 알려 드릴게요!',
-      story: [['samsin', 'anim1', 1, 3]],
       manners: '혼인 이야기가 깃든 곳이에요. 연못과 꽃밭을 아끼며 조용히 둘러봐 주세요!'
     },
     chilmeori: {
       about: '바다와 해녀를 지키는 영등굿과 이어진 곳이에요',
-      teaser: '여기엔 바람을 타고 오는 바다 여신의 비밀이 있어요… 가 보면 알려 드릴게요!',
-      story: [['yeongdeung', 'anim1'], ['yeongdeung', 'anim2'], ['yeongdeung', 'final']],
       shrine: true
     },
     songdang: {
       about: '제주 마을 당신들의 어머니 신을 모신 곳이에요',
-      teaser: '여기엔 제주 마을 신들의 어머니에 얽힌 비밀이 있어요… 가 보면 알려 드릴게요!',
-      story: [['baekjudo', 'anim1'], ['baekjudo', 'anim2'], ['baekjudo', 'final']],
       shrine: true
     }
   },
   shrineManners: '이곳은 지금도 마을 사람들이 소중히 여기는 신당이에요. 제물은 만지지 말고 조용히 둘러봐 주세요!',
 
-  arrive: '도착했어요! {place} 이야기 들어 보실래요?',
-  noPosStory: '아직 내 위치를 몰라서 "여기"가 어딘지 모르겠어요. 위치를 허용하면 가까운 장소 이야기를 알려 드릴게요!',
   gotItem: '「{item}」 받았어요! 아이템 도감에 쏙 들어갔어요!'
 };

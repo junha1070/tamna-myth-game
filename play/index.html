@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="puppet.css">
 <link rel="stylesheet" href="fairy.css">
+<link rel="stylesheet" href="auth.css">
 </head>
 <body>
 <div id="app" class="app">
@@ -35,11 +36,44 @@
     <div class="main-body">
       <p class="eyebrow">제주 신화 여행 게임</p>
       <h1 class="logo">신들의 섬,<br><em>탐라</em></h1>
-      <div class="main-btns">
+      <!-- 시작 전: 로그인하고 쓸지 고르기 -->
+      <div class="main-btns main-start" id="mainStart" hidden>
+        <button class="btn primary big" type="button" id="btnStartLogin">🔐 로그인하고 쓰기</button>
+        <button class="btn big" type="button" id="btnStartGuest">👀 로그인 없이 쓰기</button>
+        <p class="note">로그인하면 게임 기록이 서버에 저장돼요.</p>
+      </div>
+      <div class="main-btns" id="mainMenu">
         <button class="btn primary big" type="button" data-go="hero">🎮 게임하기</button>
         <button class="btn big" type="button" data-go="travel">🗺️ 여행하기</button>
         <button class="btn big" type="button" data-go="records">📖 기록 확인하기</button>
+        <p class="acct" id="acct" hidden></p>
       </div>
+    </div>
+  </section>
+
+  <!-- 1-1. 로그인 · 회원가입 -->
+  <section class="screen" id="s-auth">
+    <header class="top"><button class="btn back" type="button" id="authBack">← 처음으로</button><h2 id="authTitle">로그인</h2><span class="sp"></span></header>
+    <div class="scroll">
+      <div class="auth-tabs" role="tablist" aria-label="로그인 또는 회원가입">
+        <button type="button" role="tab" data-atab="login" aria-selected="true">로그인</button>
+        <button type="button" role="tab" data-atab="signup" aria-selected="false">회원가입</button>
+      </div>
+      <p class="auth-off" id="authOff" hidden>로그인과 회원가입은 내 컴퓨터 테스트 서버(http://127.0.0.1:8787/play/)에서만 쓸 수 있어요. 지금은 "로그인 없이 쓰기"로 즐겨 주세요!</p>
+      <form class="auth-form" id="authForm" novalidate>
+        <label class="field" for="authId">아이디</label>
+        <input class="auth-in" id="authId" type="text" maxlength="16" placeholder="영어 소문자·숫자·_ 4~16자" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <label class="field" for="authPw">비밀번호</label>
+        <input class="auth-in" id="authPw" type="password" maxlength="64" placeholder="6자 이상" autocomplete="current-password">
+        <div id="pw2Wrap" hidden>
+          <label class="field" for="authPw2">비밀번호 확인</label>
+          <input class="auth-in" id="authPw2" type="password" maxlength="64" placeholder="비밀번호를 한 번 더 적어 주세요" autocomplete="new-password">
+          <p class="auth-err" id="pw2Err" hidden>비밀번호와 일치하지 않아요!</p>
+        </div>
+        <p class="auth-err" id="authErr" role="alert"></p>
+        <button class="btn primary big" type="submit" id="authSubmit">로그인</button>
+        <p class="note">이름, 전화번호, 이메일은 받지 않아요. 비밀번호는 되돌릴 수 없는 해시로만 저장돼요.</p>
+      </form>
     </div>
   </section>
 
@@ -192,5 +226,6 @@
 <script src="js/fairy-data.js"></script>
 <script src="game.js"></script>
 <script src="js/fairy.js"></script>
+<script src="js/auth.js"></script>
 </body>
 </html>

@@ -1,0 +1,24 @@
+/* 시작 전 선택 · 로그인 · 회원가입 */
+.main-btns[hidden], .acct[hidden] { display: none; }
+.main-start .note { margin: 4px 0 0; color: var(--ink-2); }
+.acct { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); }
+.acct b { color: var(--gold-2); }
+.linkbtn { min-height: 36px; padding: 4px 6px; border: 0; background: none; color: var(--gold); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 18px; }
+.auth-tabs button { min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 800; font-size: 15px; }
+.auth-tabs button[aria-selected="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-2); }
+.auth-tabs button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.auth-form { display: grid; }
+.auth-form[hidden] { display: none; }
+.auth-form .field { margin-top: 12px; }
+.auth-in { width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(4, 16, 26, .5); color: var(--ink); font: inherit; font-size: 17px; }
+.auth-in:focus { outline: 2px solid var(--gold); border-color: transparent; }
+.auth-in.bad { border-color: #ff5a4f; box-shadow: 0 0 0 1px #ff5a4f; }
+.auth-err { min-height: 20px; margin: 8px 0 0; color: #ff5a4f; font-size: 14px; font-weight: 700; }
+.auth-err[hidden] { display: none; }
+#pw2Err { margin-top: 6px; }
+.auth-form .btn.big { margin-top: 14px; }
+.auth-form .btn:disabled { opacity: .45; }
+.auth-form > .note { line-height: 1.55; }
+.auth-off { padding: 14px; border-radius: 14px; border: 1px solid #ff8a6b; background: rgba(255, 138, 107, .12); line-height: 1.6; font-size: 14.5px; }

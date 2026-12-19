@@ -16,7 +16,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const KEY = 'tamna-v2';
 let S = { hero: '', nick: '', done: {}, items: {} };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 처음 실행 */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경 */ } };
+const save = (sync = true) => {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경 */ }
+  if (sync && typeof Auth !== 'undefined') Auth.push();   // 로그인 중이면 서버에도 저장 (js/auth.js)
+};
 const heroKey = () => (S.hero === 'girl' ? 'girl' : 'boy');
 
 /* 대사 속 닉네임과 조사 */
@@ -64,7 +67,7 @@ function go(name) {
   if (name === 'nick') openNick();
   if (name === 'cards') renderCards();
   if (name === 'travel') Travel.start();
-  Bgm.play({ main: 'bgm_title', hero: 'bgm_title', nick: 'bgm_title', cards: 'bgm_title', map: mapBgm, task: mapBgm, ending: 'bgm_ending', travel: 'bgm_travel', records: 'bgm_travel' }[name] || 'bgm_story');
+  Bgm.play({ main: 'bgm_title', auth: 'bgm_title', hero: 'bgm_title', nick: 'bgm_title', cards: 'bgm_title', map: mapBgm, task: mapBgm, ending: 'bgm_ending', travel: 'bgm_travel', records: 'bgm_travel' }[name] || 'bgm_story');
   if (name === 'records') Records.open();
 }
 document.addEventListener('click', e => {
@@ -456,7 +459,7 @@ const Travel = (() => {
   function start() {
     $('#testPanel').hidden = !testOn && !fake;
     $('#testSel').innerHTML = PLACES.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
-    render(); initMap(); setTimeout(() => { if (typeof Fairy !== 'undefined') Fairy.onPos(); }, 400);
+    render(); initMap();
     if (fake) { msg(`테스트 모드: ${nearestName()} 근처에 있는 척하는 중이에요.`, 'ok'); return; }
     if (!window.isSecureContext) { msg('위치 기능은 HTTPS 주소에서만 동작해요. https:// 로 시작하는 주소로 열어 주세요.', 'warn'); return; }
     if (!navigator.geolocation) { msg('이 기기나 브라우저는 위치 기능을 지원하지 않아요.', 'warn'); return; }
@@ -464,7 +467,7 @@ const Travel = (() => {
     watchId = navigator.geolocation.watchPosition(p => {
       real = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
       if (!fake) msg(`내 위치를 받고 있어요 (오차 약 ${Math.round(real.acc)}m)`, 'ok');
-      render(); updateMap(); if (typeof Fairy !== 'undefined') Fairy.onPos();
+      render(); updateMap();
     }, err => {
       if (err.code === 1) msg('위치 권한이 거부되었어요. 브라우저 설정에서 이 사이트의 위치 권한을 허용한 뒤 다시 열어 주세요.', 'warn');
       else msg('GPS 신호를 잡지 못했어요. 하늘이 잘 보이는 곳으로 옮기거나 잠시 뒤 다시 시도해 주세요.', 'warn');
@@ -565,7 +568,7 @@ const Travel = (() => {
     const p = PLACES.find(x => x.id === $('#testSel').value);
     fake = { lat: p.lat + .0004, lng: p.lng + .0004 };
     msg(`테스트 모드: ${p.name} 근처에 있는 척하는 중이에요.`, 'ok');
-    render(); updateMap(); if (lmap) lmap.setView([fake.lat, fake.lng], 14); if (typeof Fairy !== 'undefined') Fairy.onPos();
+    render(); updateMap(); if (lmap) lmap.setView([fake.lat, fake.lng], 14);
   });
   $('#btnFakeOff').addEventListener('click', () => {
     fake = null; msg(real ? `내 위치를 받고 있어요 (오차 약 ${Math.round(real.acc)}m)` : '실제 위치를 기다리는 중이에요…', real ? 'ok' : '');
@@ -710,6 +713,15 @@ function syncSound() {
 ['#btnSound', '#btnSoundMap'].forEach(s => $(s).addEventListener('click', e => { e.stopPropagation(); Bgm.toggle(); syncSound(); }));
 syncSound();
 Bgm.play('bgm_title');
+
+/* 로그인(js/auth.js)이 진행 기록을 바꾸고 화면을 옮기는 창구 */
+const EMPTY = () => ({ hero: '', nick: '', done: {}, items: {} });
+window.GameState = {
+  get: () => S,
+  load(o) { S = Object.assign(EMPTY(), o && typeof o === 'object' ? o : {}); save(false); },
+  reset() { S = EMPTY(); save(false); }
+};
+window.GameUI = { go, toast };
 
 go('main');
 })();
