@@ -46,6 +46,8 @@ const Rig = (() => {
 })();
 
 /* ---------- 배경·물건 ---------- */
+/* 구름·새: 시작 화면, 지도(대화) 화면(자청비 빼고), 설문대할망·백주또의 과업 화면에만. 이야기 장면에는 없다 */
+const SKY = { map: g => g !== 'jacheongbi', task: g => g === 'seolmundae' || g === 'baekjudo' };
 /* 배경마다 살아 움직이는 것들: 바다 물빛, 날아가는 새, 흔들리는 풀, 멀리 걸어가는 사람, 꽃잎, 물방울
    sea: 물빛이 일렁이는 높이(%), far: 사람이 걸어가는 높이(%), walk: 걸어가는 종이 인형 */
 const AMB = {
@@ -95,7 +97,7 @@ const Art = (() => {
     return h;
   }
   const BG = new Proxy({}, {
-    get: (_, k) => () => `<div class="pbg"><img src="${ASSET}bg/${String(k)}.webp" alt=""></div><div class="pfx">${String(k) === 'seabed' || String(k) === 'skyBarn' ? '' : clouds()}${life(AMB[String(k)] || { birds: 2 })}</div>`
+    get: (_, k) => (sky = false) => `<div class="pbg"><img src="${ASSET}bg/${String(k)}.webp" alt=""></div><div class="pfx">${sky && String(k) !== 'seabed' && String(k) !== 'skyBarn' ? clouds() : ''}${life(Object.assign({}, AMB[String(k)] || { birds: 2 }, sky ? {} : { birds: 0 }))}</div>`
   });
   const NAME = {
     'flower:#f4f1ea': 'flower_white', 'flower:#f49ab8': 'flower_pink', 'flower:#e0464a': 'flower_red', 'flower:#6aa0e0': 'flower_blue',
@@ -157,11 +159,10 @@ function fxFor(cap, vid) {
   if (/빛|반짝|환하|눈을 번쩍/.test(cap)) a.glow = (a.glow || 0) + 10;
   if (/흙|오름|솟|한라산|땅/.test(cap)) a.dust = 8;
   if (/비가|비를/.test(cap)) a.rain = 1;
-  if (!a.stars) a.birds = 2;
   return a;
 }
 /* 그림 아래쪽(풀·물결)을 일렁이게 하는 종이 필터 */
-document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pwob" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.03" numOctaves="2" seed="7"><animate attributeName="baseFrequency" dur="7s" values="0.008 0.03;0.011 0.042;0.008 0.03" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="10"/></filter></svg>');
+document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pwobSea" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.045" numOctaves="2" seed="3"><animate attributeName="baseFrequency" dur="5s" values="0.006 0.045;0.009 0.06;0.006 0.045" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="16"/></filter><filter id="pwob" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.03" numOctaves="2" seed="7"><animate attributeName="baseFrequency" dur="7s" values="0.008 0.03;0.011 0.042;0.008 0.03" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="10"/></filter></svg>');
 const Cut = (() => {
   'use strict';
   const stageEl = document.getElementById('stage'), dotsEl = document.getElementById('animDots');
@@ -244,12 +245,15 @@ const CUTS = (() => {
   };
   const CHEER = /!|손뼉|뛰어|흔들|탄성|맞이|들썩|따라 웃|달렸|끝\./;
   // 어느 장면 묶음을 어느 때 틀지. 백주또는 명세의 과업 순서(아이들 → 점심)와 결말(갈라섬)을 따른다
-  const PLAN = { baekjudo: { anim1: ['a2'], anim2: ['l'], final: ['s', 'f'] } };
+  // 삼성신화: 땅속에서 솟는 장면은 첫 대화 전(intro), 석함 뒤에는 상자·공주 장면, 활 쏘는 장면은 플레이어가 했으니 뺀다
+  const PLAN = { baekjudo: { anim1: ['a2'], anim2: ['l'], final: ['s', 'f'] }, samsin: { intro: ['a1:0'], anim1: ['a1:1-'], anim2: ['a2:1-'], final: ['f'] } };
   const out = {};
   for (const [g, parts] of Object.entries(C)) {
-    const mk = p => parts[p].map((cap, i) => { const k = `${g}_${p}_${i}`; return { k, cap, vid: VIDS.has(k), act: CHEER.test(cap) ? 'cheer' : 'idle' }; });
+    // 'a1:0'은 a1의 0번 장면만, 'a1:1-'은 1번부터 끝까지
+    const mk = s => { const [p, r] = s.split(':'), [a, b] = r ? r.split('-') : ['0', ''], from = +a, to = r ? (r.includes('-') ? (b ? +b : 99) : from) : 99;
+      return parts[p].map((cap, i) => { const k = `${g}_${p}_${i}`; return { k, cap, vid: VIDS.has(k), act: CHEER.test(cap) ? 'cheer' : 'idle' }; }).filter((x, i) => i >= from && i <= to); };
     const plan = PLAN[g] || { anim1: ['a1'], anim2: ['a2'], final: ['f'] };
-    out[g] = { anim1: plan.anim1.flatMap(mk), anim2: plan.anim2.flatMap(mk), final: plan.final.flatMap(mk) };
+    out[g] = { intro: (plan.intro || []).flatMap(mk), anim1: plan.anim1.flatMap(mk), anim2: plan.anim2.flatMap(mk), final: plan.final.flatMap(mk) };
   }
   return out;
 })();

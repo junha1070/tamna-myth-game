@@ -40,16 +40,9 @@ const TUNE = {
   beatWin: .15,          // 8번(나) 박 판정: 정박 앞뒤 몇 초
   rhythmNeed: 6,         // 연속으로 맞혀야 하는 마디 수
   // 영등할망 ② 짚배
-  weaveTaps: 6, flagTurnMs: 1700, flagRightRate: .35,
+  weaveTaps: 6, flagTurnMs: 750, flagRightRate: .35,   // 깃발은 0.75초마다 방향이 바뀐다
   // 백주또 ① 아이들
-  kidSpeed: 46, kidFlee: 22, kidCatch: 6.5, kidLimit: 3, yeotMs: 1500, yeotR: 22, hideMin: 2.5, hideMax: 5,
-  // 백주또 ② 바구니 균형 잡기
-  balSec: 30,            // 밭까지 걷는 시간(초)
-  balTorque: 150,        // ◀ ▶를 누를 때 바로잡는 힘
-  balUnstable: 1.7,      // 가만히 두면 더 기우는 정도
-  balGust: 95,           // 바람이 미는 힘
-  balBump: 55,           // 돌부리를 밟을 때 휘청하는 정도
-  balSpill: 38           // 이만큼(도) 넘게 기울면 쏟아진다
+  kidSpeed: 46, kidFlee: 22, kidCatch: 6.5, kidLimit: 3, yeotMs: 1500, yeotR: 22, hideMin: 2.5, hideMax: 5
 };
 
 /* 물건: bad가 있으면 버려야 하는 물건이다. bad는 잘못 보관했을 때 신이 하는 말 */
@@ -63,7 +56,7 @@ const ITEMS = {
   taewak: { name: '테왁과 망사리', ic: 'tool_taewak', tool: 1 },
   straw: { name: '짚단', ic: 'tool_straw', tool: 1 },
   yeotBasket: { name: '엿 바구니', ic: 'tool_yeot', tool: 1 },
-  lunch: { name: '점심 광주리와 국그릇', ic: 'tool_lunch', tool: 1 },
+  lunch: { name: '점심 광주리', ic: 'tool_lunch', tool: 1 },
 
   soil: { name: '고른 흙', ic: 'soil' },
   soilRotten: { name: '썩은 흙', ic: 'soilRotten', bad: '거무스름하고 벌레 꼬인 썩은 흙이구나.' },
@@ -104,7 +97,7 @@ const TASKS = {
     2: { title: '명주 모으기', mod: 'silk', tool: 'basket', giver: { sp: 'npc_anak', label: '마을 아낙' }, place: '제주 마을' }
   },
   jacheongbi: {
-    1: { title: '서천꽃밭 환생꽃 꺾기', mod: 'flowers', tool: 'scissors', giver: { sp: 'npc_officer', label: '꽃감관' }, place: '서천꽃밭' },
+    1: { title: '서천꽃밭 환생꽃 꺾기', mod: 'flowers', tool: 'scissors', giver: { ic: 'tool_scissors', label: '꽃밭 앞 바닥', note: '자청비: "이걸 가져가렴."' }, place: '서천꽃밭' },
     2: { title: '오곡 씨앗 받아 오기', mod: 'seeds', tool: 'pouch', giver: { ic: 'tool_pouch', label: '창고' }, place: '하늘 옥황 곳간' }
   },
   samsin: {
@@ -117,7 +110,7 @@ const TASKS = {
   },
   baekjudo: {
     1: { title: '흩어진 아이들 데려오기', mod: 'kids', tool: 'yeotBasket', giver: { ic: 'tool_yeot', label: '당' }, place: '송당 들판' },
-    2: { title: '바구니 이고 점심 나르기', mod: 'balance', tool: 'lunch', giver: { ic: 'tool_lunch', label: '부엌' }, place: '돌밭길' }
+    2: { title: '반찬 순서 기억해 상 차리기', mod: 'meal', tool: 'lunch', giver: { ic: 'tool_lunch', label: '부엌' }, place: '송당 본향당' }
   }
 };
 
@@ -252,8 +245,9 @@ const Tasks = (() => {
   }
 
   /* ---------- 경고 & 힌트 ---------- */
-  function warn(text) {
-    warnEl.innerHTML = `<span class="w-ic">⚠️</span><img class="w-face" src="${ASSET}sp/${ctx.god.id}.webp" alt=""><p><b>${esc(ctx.god.name)}</b>${esc(text)}</p>`;
+  // who: 신이 아닌 다른 사람이 말할 때(얼굴 그림 없이 경고 표시만)
+  function warn(text, who) {
+    warnEl.innerHTML = `<span class="w-ic">⚠️</span>${who ? '' : `<img class="w-face" src="${ASSET}sp/${ctx.god.id}.webp" alt="">`}<p><b>${esc(who || ctx.god.name)}</b>${esc(text)}</p>`;
     warnEl.hidden = false; warnEl.classList.remove('on'); void warnEl.offsetWidth; warnEl.classList.add('on');
     S.warn(); clearTimeout(warn.t); warn.t = setTimeout(() => { warnEl.hidden = true; }, TUNE.warnMs);
   }
@@ -358,7 +352,7 @@ const Tasks = (() => {
 
   /* ---------- 장소(배경) 바꾸기: 탭해서 이동한 것처럼 종이가 넘어간다 ---------- */
   function setBg(key, name) {
-    bgEl.innerHTML = Art.BG[key](); placeEl.textContent = '📍 ' + name;
+    bgEl.innerHTML = Art.BG[key](SKY.task(ctx.god.id)); placeEl.textContent = '📍 ' + name;
     root.classList.remove('flip'); void root.offsetWidth; root.classList.add('flip');
   }
   function clearScene() { layer.innerHTML = ''; sprites.forEach(s => s.rig.destroy()); sprites = []; ticks = []; }
@@ -539,7 +533,7 @@ MOD.flowers = T => {
   function caught() {
     const took = good.filter(([id]) => T.inv.has(id)).map(([id]) => id);
     took.forEach(id => { T.inv.take(id); const f = flowers.find(o => o.id === id); if (f) { f.got = false; f.e.hidden = false; } });
-    T.warn(took.length ? `내 꽃 돌려놔!!!!!!!! (환생꽃 ${took.length}송이를 빼앗겼어요)` : '내 꽃 돌려놔!!!!!!!! 꽃밭지기가 볼 때는 꽃을 따면 안 돼요.');
+    T.warn(took.length ? `내 꽃 돌려놔!!!!!!!! (환생꽃 ${took.length}송이를 빼앗겼어요)` : '내 꽃 돌려놔!!!!!!!! 꽃밭지기가 볼 때는 꽃을 따면 안 돼요.', '꽃밭지기');
     T.mistake('caught'); lyricEl.textContent = '😡 내 꽃 돌려놔!!!!!!!!';
     holding = false; cut = 0; gauge.hidden = true; hero.rig.walking = false;
   }
@@ -648,13 +642,15 @@ MOD.seeds = T => {
    - 거리가 0이 되면 석함이 나타난다. 갈고리가 닿는 거리(같은 줄이나 옆 줄, 뗏목 바로 앞)에 왔을 때 석함을 탭해 건진다.
      놓치면 다시 떠내려가 거리가 조금 늘어난다. 빈 상자·쓰레기를 건지면 보따리에서 버려야 한다 */
 MOD.raft = T => {
-  T.bg('onpyeong', '온평리 바닷가 (황루알, 연혼포)');
+  T.bg('samsinSea', '온평리 바닷가 (황루알, 연혼포)');
   T.todo('◀ ▶로 피하고, 파도엔 점프! 석함은 뗏목으로 닿거나 탭해서 건져요');
-  T.el('<i class="w1"></i><i class="w2"></i><i class="w3"></i>', 50, 50, 'rsea');   // 뗏목이 떠 가는 먼바다
+  // 바다 부분(그림 아래 절반)만 겹쳐서 꾸물꾸물 일렁이게 한다
+  document.querySelector('#tkBg .pbg').insertAdjacentHTML('beforeend', `<img class="seawob" src="${ASSET}bg/samsinSea.webp" alt="">`);
   const LANES = [-1, 0, 1], RAFT_Y = 80, TOP = 54, REACH = [64, 84];
   const laneX = (l, y) => 50 + l * 30 * scaleAt(y);
   const scaleAt = y => .3 + .7 * Math.max(0, Math.min(1, (y - TOP) / (RAFT_Y - TOP)));
-  const raft = T.el('<i class="planks"></i>', 50, RAFT_Y + 4, 'raft');
+  // 주인공이 배 안에 들어가 있는 것처럼 배 그림을 주인공보다 앞에 둔다
+  const raft = T.el(`<img src="${ASSET}ic/rowboat.webp" alt="" draggable="false">`, 50, RAFT_Y, 'raft');
   const hero = T.sprite(T.heroKey, 50, RAFT_Y + 1, .12);
   const bl = T.el('◀', 15, 92, 'rctl l'), br = T.el('▶', 85, 92, 'rctl r'), bj = T.el('<b>점프</b><small>파도 넘기</small>', 50, 92, 'rctl j');
   let clock = 0, lastTrash = -9, lastWave = -9, lastChest = -9;
@@ -665,7 +661,7 @@ MOD.raft = T => {
   };
   function spawn(kind, l) {
     const id = kind === 'wave' ? null : kind;
-    const e = kind === 'wave' ? T.el('<i></i>', 50, TOP, 'rwave') : T.el(T.icon(ITEMS[id].ic), laneX(l, TOP), TOP, 'rob' + (kind === 'chest' ? ' chest' : ''));
+    const e = kind === 'wave' ? T.el(`<img src="${ASSET}ic/bigWave.webp" alt="" draggable="false">`, 50, TOP, 'rwave') : T.el(T.icon(ITEMS[id].ic), laneX(l, TOP), TOP, 'rob' + (kind === 'chest' ? ' chest' : ''));
     const o = { kind, id, l, y: TOP, e, hit: false };
     if (kind === 'chest' && hintOn) e.classList.add('hint');
     objs.push(o); return o;
@@ -698,7 +694,6 @@ MOD.raft = T => {
     if (!done && T.inv.has('chest') && !T.inv.bad()) {
       done = true; objs.forEach(o => o.e.remove()); objs = [];
       T.el(T.icon('stoneChest'), 50, 62, 'chest-open'); T.S.bell(); T.spark(50, 60, 12);
-      T.toast('석함 안에서 세 공주와 송아지, 망아지, 오곡 씨앗이 나왔다!');
       setTimeout(() => T.done('파도를 넘어 석함을 건졌어요!'), 900);
     }
   });
@@ -724,7 +719,7 @@ MOD.raft = T => {
     rx += (laneX(lane, RAFT_Y) - rx) * Math.min(1, dt * 12);
     air = Math.max(0, air - dt);
     const lift = air > 0 ? Math.sin((1 - air / TUNE.raftAir) * Math.PI) * 9 : 0;
-    T.place(raft, rx, RAFT_Y + 4 - lift); hero.set(rx, RAFT_Y + 1 - lift);
+    T.place(raft, rx, RAFT_Y - lift); hero.set(rx, RAFT_Y - 1 - lift);
     if (done) return;
     // 거리와 빠르기: 가까워질수록 빨라진다
     clock += dt;
@@ -863,12 +858,13 @@ MOD.archery = T => {
 MOD.rhythm = T => {
   T.bg('haenyeo', '귀덕리 복덕개');
   T.todo('앞사람 동작을 보고, 8번(나) 불빛이 켜질 때 맞는 버튼을 눌러요');
-  T.el('<i class="s1"></i><i class="s2"></i>', 50, 50, 'rsand');   // 해녀들이 선 평평한 모래밭(울퉁불퉁한 바위를 가린다)
   const B = 60 / TUNE.bpm, BAR = B * 8, WIN = TUNE.beatWin, NEED = TUNE.rhythmNeed;
   const SEEDS = ['seaweedSeed', 'conchSeed', 'abaloneSeed'];
   const EASY = ['JJJJ', 'HHHH', 'JHJH', 'HJHJ'];
   const HARD = ['JJJH', 'JHHH', 'HJJJ', 'JJHH', 'HHJJ', 'HJHH', 'JHJJ', 'HHHJ', 'HJJH', 'JHHJ'];
   const XS = [7, 19, 31, 43, 55, 67, 79, 92], ROW = 66, LAMP = 44;
+  // 사람마다 몸 크기만 한 동그란 모래 자리(가장자리로 갈수록 흐려진다)
+  XS.forEach((x, i) => { const s = T.el('', x, ROW - 6, 'rspot'); s.style.width = Math.round(Math.min(T.W() * .115, T.H() * .1)) + 'px'; s.style.height = Math.round(T.H() * (i < 7 ? .135 : .145)) + 'px'; });
   const actors = XS.map((x, i) => i < 7 ? T.sprite('npc_haenyeo', x, ROW, .12) : T.sprite(T.heroKey, x, ROW, .13));
   const lamps = XS.map((x, i) => T.el(i < 7 ? String(i + 1) : '나', x, LAMP, 'lamp' + (i === 7 ? ' me' : '')));
   const b1 = T.el('<span>폴짝</span>', 27, 88, 'rbtn j');
@@ -1002,7 +998,8 @@ MOD.boat = T => {
       }
     }
   });
-  let dir = 0, flagT = 0, flagEl = null;
+  let dir = 0, flagT = 0, flagEl = null, sea = null;
+  const SEA = { x0: 3, x1: 21, y0: 44, y1: 54 };   // 바닷가 그림(jejuCoast)의 왼쪽 바다
   const DIRS = [{ a: 0, name: '우도 쪽(동쪽)' }, { a: 180, name: '서쪽' }, { a: -90, name: '한라산 쪽' }, { a: 90, name: '남쪽 바다' }];
   async function shore() {
     T.clear(); T.bg('jejuCoast', '바닷가');
@@ -1011,7 +1008,8 @@ MOD.boat = T => {
     await T.say([daughter ? '올해는 딸을 데려왔단다. 그래서 바람이 많이 불 거야.' : '올해는 며느리를 데려왔단다. 그래서 비가 많이 올 거야.', '깃발이 우도 쪽으로 날릴 때 배를 띄워 다오.']);
     T.todo('깃발이 우도 쪽(오른쪽)으로 날릴 때 짚배를 탭해요');
     T.sprite(T.heroKey, 28, 90, .15);
-    T.el(T.icon('strawBoat'), 34, 20, 'boat tap');   // 바다(그림 위쪽)에 띄운 짚배
+    // 짚배는 왼쪽 바다 위에 작게(1/3) 띄우고, 바다 안에서 아무 데로나 빠르게 움직인다(백주또 아이들만큼)
+    sea = { e: T.el(T.icon('strawBoat'), 12, 49, 'boat tap small'), x: 12, y: 49, gx: 12, gy: 49 };
     T.el('<span>우도 ➜</span>', 82, 15, 'udo');
     flagEl = T.el('<i class="pole"></i><i class="cloth"></i>', 72, 58, 'windflag-map');
     phase = 3; dir = 1; flagT = 0; setFlag(); T.tick(flagTick);
@@ -1021,6 +1019,11 @@ MOD.boat = T => {
   // 깃발 돌리기. T.clear()가 타이머를 지우므로 바닷가로 옮긴 뒤(shore)에 단다
   const flagTick = dt => {
     if (phase !== 3 || launched) return;
+    if (sea) {
+      const dx = (sea.gx - sea.x) * T.ar(), dy = sea.gy - sea.y, d = Math.hypot(dx, dy), st = TUNE.kidSpeed * dt;
+      if (d <= st) { sea.gx = T.rnd(SEA.x0, SEA.x1); sea.gy = T.rnd(SEA.y0, SEA.y1); }
+      else { sea.x += dx / d * st / T.ar(); sea.y += dy / d * st; T.place(sea.e, sea.x, sea.y); }
+    }
     flagT += dt * 1000;
     if (flagT > TUNE.flagTurnMs) { flagT = 0; dir = Math.random() < TUNE.flagRightRate ? 0 : 1 + Math.floor(Math.random() * 3); setFlag(); }
   };
@@ -1150,94 +1153,80 @@ MOD.kids = T => {
   startStage();
 };
 
-/* 【백주또 ② 점심 바구니 이고 균형 잡기】 머리에 인 점심 바구니가 저절로 기울어진다.
-   ◀ ▶(PC는 ←/→, A/D)를 누르고 있으면 그쪽으로 바로잡는다. 길을 걷는 동안 돌부리를 밟으면 휘청하고,
-   옆에서 바람(💨)이 불어오면 한동안 한쪽으로 밀린다. 바구니가 TUNE.balSpill도 넘게 기울면 쏟아져
-   마지막 깃발(🚩)로 돌아간다. 길에서 줍는 상한 반찬, 흙 묻은 떡은 보따리에서 버린다 */
-MOD.balance = T => {
-  T.bg('stonePath', '돌밭길');
-  T.todo('바구니가 기울면 ◀ ▶를 꾹 눌러 바로잡아요. 바람과 돌부리를 조심!');
-  const PATH = [[50, 80], [30, 68], [62, 56], [34, 43], [60, 30], [50, 17]];
-  const segs = []; let L = 0;
-  for (let i = 1; i < PATH.length; i++) { const a = PATH[i - 1], b = PATH[i], d = Math.hypot((b[0] - a[0]) * 0.56, b[1] - a[1]); segs.push({ a, b, d, s: L }); L += d; }
-  const at = s => { s = Math.max(0, Math.min(1, s)) * L; const g = segs.find(o => s <= o.s + o.d) || segs[segs.length - 1]; const k = (s - g.s) / g.d; return { x: g.a[0] + (g.b[0] - g.a[0]) * k, y: g.a[1] + (g.b[1] - g.a[1]) * k }; };
-  const CHECK = [0, .34, .67];
-  CHECK.slice(1).forEach(c => { const p = at(c); T.el('🚩', p.x + 6, p.y - 2, 'bflag'); });
-  const BUMPS = [.12, .24, .41, .5, .6, .77, .86, .93];
-  const bumps = BUMPS.map(b => { const p = at(b); return { s: b, e: T.el(T.icon('rock'), p.x, p.y + 2, 'bbump') }; });
-  const drops = [{ id: 'dirtyTteok', s: .3 }, { id: 'spoiledSide', s: .72 }];
-  drops.forEach(o => { const p = at(o.s); o.e = T.el(T.icon(ITEMS[o.id].ic), p.x + 8, p.y, 'roadItem'); });
-  const hero = T.sprite(T.heroKey, 50, 84, .13);
-  const basket = T.el(`<span>${T.icon('tool_lunch')}</span>`, 50, 70, 'bbasket');
-  const gauge = T.el('<i class="arc"></i><i class="needle"></i><b>기울기</b>', 50, 91, 'bgauge');
-  const bl = T.el('◀', 14, 91, 'rctl l'), br = T.el('▶', 86, 91, 'rctl r');
-  const gustEl = T.el('', 50, 50, 'bgust'); gustEl.hidden = true;
-  let s = 0, th = 0, om = 0, left = false, right = false, gust = null, gustIn = T.rnd(3, 5), easy = false, done = false, busy = false, wait = 1.2, spills = 0;
-  const prog = () => T.hud(`<div class="hud-chip">🧺 소천국의 밭까지 ${Math.round(s * 100)}%</div><div class="hud-chip">🚩 ${CHECK.filter(c => c > 0 && s >= c).length} / 2</div>`);
-  T.hint(() => { easy = true; T.toast('💡 바구니가 기우는 반대쪽을 미리 눌러 줘요. 이제 조금 천천히 걸어요'); });
-  const press = (d, on) => { if (d < 0) left = on; else right = on; (d < 0 ? bl : br).classList.toggle('press', on); };
-  T.ptr({
-    down(p, t) { const c = t.closest && t.closest('.rctl'); if (c) press(c === bl ? -1 : 1, true); else if (p.y > 60) press(p.x < 50 ? -1 : 1, true); },
-    up() { press(-1, false); press(1, false); }
+/* 【백주또 ② 반찬 순서 기억해 상 차리기】
+   ① 기억하기: 당근·시금치·감자·쌀밥·국 다섯 가지를 한 번씩 섞어(Fisher-Yates) 순서를 정하고,
+      백주또가 말풍선에 하나씩 0.75초 동안 보여 준다. 바뀔 때마다 0.13초 동안 말풍선을 감춘다. 이때 반찬 버튼은 못 누른다.
+   ② 3 → 2 → 1 을 크게 보여 준다.
+   ③ 상 차리기: 반찬 버튼을 누른 순서대로 밥상의 1~5번 자리에 놓인다. 누른 버튼은 다시 못 누른다.
+   ④ 순서가 틀리는 순간 바로 실패하고, 바로 앞 판과 다른 새 순서로 다시 보여 준다. 다섯 개를 다 맞히면 성공 */
+MOD.meal = T => {
+  T.bg('songdang', '송당 본향당');
+  const FOODS = [
+    { id: 'carrot', name: '당근', emo: '🥕' }, { id: 'spinach', name: '시금치', emo: '🥬' }, { id: 'potato', name: '감자', emo: '🥔' },
+    { id: 'rice', name: '쌀밥', emo: '🍚' }, { id: 'soup', name: '국', emo: '🍲' }
+  ];
+  const byId = id => FOODS.find(f => f.id === id);
+  // 반찬 그림(assets/ic/food_*.webp)이 없으면 이모지로 보여 준다
+  const pic = f => `<img class="ico" src="${ASSET}ic/food_${f.id}.webp" alt="${f.name}" draggable="false" data-emo="${f.emo}">`;
+  const fix = root => root.querySelectorAll('img[data-emo]').forEach(i => {
+    const swap = () => { const s = document.createElement('span'); s.className = 'emo'; s.textContent = i.dataset.emo; i.replaceWith(s); };
+    if (i.complete && !i.naturalWidth) swap(); else i.addEventListener('error', swap, { once: true });
   });
-  const kd = e => { if (['ArrowLeft', 'a', 'A'].includes(e.key)) { e.preventDefault(); press(-1, true); } if (['ArrowRight', 'd', 'D'].includes(e.key)) { e.preventDefault(); press(1, true); } };
-  const ku = e => { if (['ArrowLeft', 'a', 'A'].includes(e.key)) press(-1, false); if (['ArrowRight', 'd', 'D'].includes(e.key)) press(1, false); };
-  document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
-  function spill() {
-    spills++; T.warn('국이 쏟아졌구나! 마지막 깃발에서 다시 가 보렴.'); T.mistake('spill'); T.S.splash();
-    basket.classList.add('fall'); busy = true;
-    setTimeout(() => {
-      basket.classList.remove('fall'); busy = false;
-      s = CHECK.filter(c => c <= s).pop() || 0; th = 0; om = 0; gust = null; gustEl.hidden = true; gustIn = T.rnd(3, 5); wait = 1.2;
-      bumps.forEach(b => { b.hit = b.s < s; }); draw(); prog();
-    }, 1100);
+  const SLOTS = [[18, 38], [34, 28], [50, 25], [66, 28], [82, 38]];   // 밥상 윗면의 1~5번 자리(밥상 그림 안의 %)
+  T.sprite('baekjudo', 20, 50, .3);
+  const bubble = T.el('', 58, 24, 'mbubble'); bubble.hidden = true;
+  const table = T.el(`<img class="mt-img" src="${ASSET}ic/table.webp" alt="밥상" draggable="false">` + SLOTS.map(([x, y], i) => `<i class="mslot" style="left:${x}%;top:${y}%"><b>${i + 1}</b></i>`).join(''), 50, 67, 'mtable');
+  const slots = [...table.querySelectorAll('.mslot')];
+  const btns = FOODS.map((f, i) => { const b = T.el(`${pic(f)}<span>${f.name}</span>`, 12 + i * 19, 91, 'mbtn off'); b.dataset.id = f.id; fix(b); return b; });
+  const count = T.el('', 50, 42, 'mcount');
+  let order = [], prev = '', step = 0, phase = 'wait', fails = 0, slow = false, alive = true, tries = 0;
+  const prog = () => T.hud(`<div class="hud-chip">🍚 상에 올린 반찬 ${step} / 5</div><div class="hud-chip">🔁 ${tries}번째 판</div>`);
+  // Fisher-Yates로 섞고, 바로 앞 판과 같은 순서면 다시 섞는다
+  function shuffle() {
+    let a;
+    do { a = FOODS.map(f => f.id); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } } while (a.join() === prev);
+    prev = a.join(); return a;
   }
-  function draw() {
-    const p = at(s); hero.set(p.x, p.y + 4);
-    T.place(basket, p.x, p.y + 4 - 13.4); basket.style.setProperty('--a', th + 'deg');
-    gauge.style.setProperty('--a', Math.max(-1, Math.min(1, th / TUNE.balSpill)) * 70 + 'deg');
-    gauge.classList.toggle('warn', Math.abs(th) > TUNE.balSpill * .65);
-  }
-  T.tick(dt => {
-    if (done || busy) return;
-    // 바람: 예고(💨) 뒤에 한동안 한쪽으로 민다
-    gustIn -= dt;
-    if (!gust && gustIn <= 0) { const d = Math.random() < .5 ? -1 : 1; gust = { d, warn: .9, t: T.rnd(1.2, 2) }; gustEl.hidden = false; gustEl.textContent = d > 0 ? '💨 바람 ➜' : '⬅ 바람 💨'; }
-    let push = 0;
-    if (gust) {
-      const p = at(s); T.place(gustEl, gust.d > 0 ? 18 : 82, p.y - 12);
-      if (gust.warn > 0) gust.warn -= dt;
-      else { push = gust.d * TUNE.balGust * (easy ? .7 : 1); gust.t -= dt; gustEl.classList.add('on'); if (gust.t <= 0) { gust = null; gustEl.hidden = true; gustEl.classList.remove('on'); gustIn = T.rnd(2.4, 4.2) * (easy ? 1.3 : 1); } }
+  const setBtns = on => btns.forEach(b => { b.classList.toggle('off', !on); b.classList.remove('used', 'bad'); });
+  const clearTable = () => slots.forEach(s => { s.classList.remove('on', 'ok'); const f = s.querySelector('.food'); if (f) f.remove(); });
+  async function round() {
+    if (!alive) return;
+    phase = 'show'; step = 0; tries++; clearTable(); setBtns(false); prog();
+    T.todo('백주또가 보여 주는 반찬 순서를 잘 기억해요!');
+    await T.wait(700);
+    for (const id of order = shuffle()) {
+      if (!alive) return;
+      bubble.innerHTML = pic(byId(id)); fix(bubble); bubble.hidden = false;
+      bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop'); T.S.tone([660], .05, 'sine', .05);
+      await T.wait(slow ? 1100 : 750);
+      bubble.hidden = true; await T.wait(130);
     }
-    // 기울기: 가만히 두면 점점 더 기운다. 누르는 쪽으로 바로잡는다
-    const ctl = (right ? 1 : 0) - (left ? 1 : 0);
-    om += (th * TUNE.balUnstable + push + T.rnd(-40, 40) - ctl * TUNE.balTorque) * dt;
-    om *= Math.max(0, 1 - 1.3 * dt);
-    th += om * dt;
-    if (Math.abs(th) > TUNE.balSpill) { draw(); spill(); return; }
-    // 걷기 (처음과 깃발에서 다시 시작할 때는 잠깐 서 있다)
-    if (wait > 0) { wait -= dt; hero.rig.walking = false; }
-    else {
-      s = Math.min(1, s + dt / TUNE.balSec * (easy ? .8 : 1));
-      hero.rig.walking = true; hero.rig.facing = (at(s + .01).x - at(s).x) < 0 ? -1 : 1;
-      const b = bumps.find(o => !o.hit && s >= o.s);
-      if (b) { b.hit = true; om += (Math.random() < .5 ? -1 : 1) * TUNE.balBump * (easy ? .7 : 1); T.S.tone([180], .08, 'square', .06); b.e.classList.add('kick'); setTimeout(() => b.e.classList.remove('kick'), 400); }
-      const d = drops.find(o => !o.got && s >= o.s);
-      if (d) { d.got = true; d.e.remove(); busy = true; hero.rig.walking = false; T.get(d.id).then(() => { busy = false; wait = .8; }); }
+    for (const n of [3, 2, 1]) {
+      if (!alive) return;
+      count.textContent = n; count.classList.remove('pop'); void count.offsetWidth; count.classList.add('pop');
+      T.S.tone([n === 1 ? 988 : 784], .08, 'square', .05); await T.wait(800);
     }
-    draw();
-    if (s >= 1) arrive();
-    prog();
-  });
-  function arrive() {
-    done = true; hero.rig.walking = false;
-    T.clear(); T.bg('farm', '소천국의 밭');
-    const so = T.sprite('npc_socheon', 56, 62, .22); so.rig.pose('wave');
-    T.sprite(T.heroKey, 34, 84, .15);
-    T.el(T.icon('tool_lunch'), 44, 72, 'gift');
-    T.done(spills ? '소천국에게 점심을 전했어요!' : '한 번도 안 쏟고 점심을 전했어요!');
+    count.textContent = ''; phase = 'input'; setBtns(true);
+    T.todo('기억한 순서대로 반찬을 눌러 밥상에 올려요!');
   }
-  draw(); prog();
-  return () => { document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); };
+  function pick(b) {
+    const id = b.dataset.id, f = byId(id);
+    if (id !== order[step]) {
+      // 틀리는 순간 바로 실패 → 새 순서로 다시
+      phase = 'fail'; b.classList.add('bad'); btns.forEach(x => x.classList.add('off'));
+      T.warn(`이번 ${step + 1}번째는 ${T.josa(f.name, '이', '가')} 아니란다. 다시 보여 줄 테니 잘 보거라.`);
+      if (++fails === 3 && !slow) { slow = true; T.toast('💡 이번에는 백주또가 조금 천천히 보여 줘요'); }
+      setTimeout(round, 1500); return;
+    }
+    const s = slots[step];
+    s.insertAdjacentHTML('beforeend', `<span class="food">${pic(f)}</span>`); fix(s); s.classList.add('on');
+    b.classList.add('used'); step++; T.Snd.pick(); prog();
+    if (step === FOODS.length) {
+      phase = 'end'; slots.forEach(x => x.classList.add('ok')); T.spark(50, 60, 14);
+      setTimeout(() => T.done('반찬을 순서대로 다 올려 점심상을 차렸어요!'), 700);
+    }
+  }
+  T.ptr({ down(p, t) { const b = t.closest && t.closest('.mbtn'); if (b && phase === 'input' && !b.classList.contains('used') && !b.classList.contains('off')) pick(b); } });
+  prog(); round();
+  return () => { alive = false; };
 };
-

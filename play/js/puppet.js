@@ -19,7 +19,6 @@ const Puppet = (() => {
   const A = (a, x, y, h, steps = [], more = {}) => Object.assign({ a, x, y, h, steps }, more);
   const fx = (kind, x, y, w, h, steps = [], more = {}) => Object.assign({ a: 'fx:' + kind, x, y, w, h, steps }, more);
   const label = (text, x, y, t, more = {}) => fx('label', x, y, 0, 6, [{ t, d: .5, o: 1, s: 1, ease: 'cubic-bezier(.3,1.6,.5,1)' }], Object.assign({ text, o: 0, s: .4, z: 30 }, more));
-  const end = (t = 3) => label('끝', 50, 20, t, { loop: 'float' });
   /* 들고 가기: 사람과 같은 길로 물건이 머리 위에 붙어 간다 */
   const carry = (item, who, dy = 0, h = 7, more = {}) => {
     const lift = who.h * .62 + dy;
@@ -74,22 +73,18 @@ const Puppet = (() => {
   S.seolmundae_a2_1 = () => ({ bg: 'village', actors: [
     ...[78, 71, 64, 57, 50].map((y, i) => grow('ic:silk', 50, y, 8, .3 + i * .5, { z: 10 + i })),
     fx('slot', 50, 43, 16, 7, [{ t: 3, d: .5, o: 1 }], { o: 0, loop: 'glow', z: 16 }),
-    label('아흔아홉 동', 50, 26, 2.8),
-    label('한 동이 모자라!', 50, 34, 4.4, { cls: 'warm' }),
     A('sp:seolmundae', 82, 84, 50, [{ t: 4.4, d: 1.6, r: -6 }], { z: 4 }),
     A('hero', 20, 86, 22, [{ t: 4.6, d: 1.2, r: 6 }], { z: 18 })
   ] });
   S.seolmundae_f_0 = () => ({ bg: 'hallaFoot', actors: [
     A('sp:seolmundae', 50, 50, 40, [{ t: 0, d: 1.2, o: 1 }], { o: 0, loop: 'sway', z: 3 }),
     A('hero', 20, 92, 22, [{ t: .8, d: 3.2, to: [64, 56], s: .55, walk: 1 }, { t: 4.2, d: .6, s: .5 }, { t: 4.8, d: .5, hop: 1 }], { z: 6 }),
-    glow(56, 46, 60, 3.6),
-    label('내가 빚은 제주', 50, 18, 5.4)
+    glow(56, 46, 60, 3.6)
   ] });
   S.seolmundae_f_2 = () => ({ bg: 'jejuField', actors: [
     A('sp:seolmundae', 62, 80, 58, [{ t: 0, d: .8, o: 1 }], { o: 0, loop: 'wave' }),
     A('hero', 28, 84, 24, [{ t: .4, d: .8, o: 1 }], { o: 0, loop: 'hop' }),
-    ...[[30, 50], [70, 40], [50, 30], [20, 34], [80, 56]].map(([x, y], i) => pop(x, y, 1 + i * .5, 16, '#ffe28a')),
-    end(1.6)
+    ...[[30, 50], [70, 40], [50, 30], [20, 34], [80, 56]].map(([x, y], i) => pop(x, y, 1 + i * .5, 16, '#ffe28a'))
   ] });
 
   /* 자청비 */
@@ -108,8 +103,7 @@ const Puppet = (() => {
       lying(72, 82), A('sp:jacheongbi', 44, 82, 34, [], { loop: 'bow' }), A('hero', 16, 86, 22, [], { loop: 'sway' }),
       ...fl.map((f, i) => A(f, 48, 56, 7, [{ t: ts[i] - .01, d: .01, o: 1 }, { t: ts[i], d: .9, to: [62 + i * 7, 76], arc: 12 }], { o: 0, z: 20 })),
       ...ts.map((t, i) => ring(62 + i * 7, 74, t + .9, 30, '#fff3b0')),
-      ...ts.map((t, i) => glow(62 + i * 7, 76, 28 + i * 6, t + 1)),
-      ...['뼈살이꽃', '살살이꽃', '피살이꽃'].map((n, i) => label(n, 50, 24 + i * 7, ts[i] + .6))
+      ...ts.map((t, i) => glow(62 + i * 7, 76, 28 + i * 6, t + 1))
     ] };
   };
   S.jacheongbi_a2_0 = () => {
@@ -142,8 +136,7 @@ const Puppet = (() => {
   S.jacheongbi_f_2 = () => ({ bg: 'farm', actors: [
     ...[14, 28, 42, 58, 72, 86].map((x, i) => grow('ic:rice', x, 92, 10, .4 + i * .35, { loop: 'sway', z: 20 })),
     A('sp:jacheongbi', 62, 78, 36, [{ t: 0, d: .8, o: 1 }], { o: 0, loop: 'wave' }),
-    A('hero', 32, 82, 22, [{ t: .3, d: .8, o: 1 }], { o: 0, loop: 'hop' }),
-    end(2.4)
+    A('hero', 32, 82, 22, [{ t: .3, d: .8, o: 1 }], { o: 0, loop: 'hop' })
   ] });
 
   /* 삼성신화 */
@@ -152,8 +145,7 @@ const Puppet = (() => {
     A('ic:stoneChest', -14, 10, 9, [{ t: .2, d: 4.4, to: [30, 38], s: 1.6, ease: 'ease-out' }, { t: 5.6, d: .7, r: 8 }, { t: 6.3, d: .5, r: -6 }, { t: 6.8, d: .3, r: 0 }], { loop: 'float', z: 8 }),
     trio(116, 80, 30, [{ t: 1.4, d: 3, to: [58, 76], walk: 1, f: -1 }], { f: -1 }),
     A('hero', 124, 88, 20, [{ t: 1.8, d: 3, to: [84, 88], walk: 1, f: -1 }, { t: 5, d: .6, hop: 1 }], { z: 12 }),
-    pop(30, 32, 7.1, 30, '#fff3c0'),
-    label('두근두근', 46, 22, 5.4)
+    pop(30, 32, 7.1, 30, '#fff3c0')
   ] });
   S.samsin_a1_2 = () => ({ bg: 'onpyeong', actors: [
     A('ic:stoneChest', 50, 82, 18, [{ t: .2, d: .3, r: 6 }, { t: .5, d: .3, r: -6 }, { t: .8, d: .2, r: 0 }], { z: 6 }),
@@ -172,7 +164,6 @@ const Puppet = (() => {
     A('hero', 78, 86, 22, [], { loop: 'sway' })
   ] });
   S.samsin_a2_2 = () => ({ bg: 'samsaseok', actors: [
-    ...['일도', '이도', '삼도'].map((n, i) => label(n, 20 + i * 30, 30 - (i % 2) * 4, .6 + i * 1.4)),
     ...[0, 1, 2].map(i => grow('ic:house', 20 + i * 30, 52 - (i % 2) * 4, 12, .9 + i * 1.4, { z: 4 })),
     A('ic:rock', 56, 82, 14, [], { z: 6 }), A('ic:arrow', 58, 72, 8, [], { r: 30, z: 7 }),
     A('hero', 8, 88, 22, [{ t: 4.6, d: 1.8, to: [40, 84], walk: 1 }, { t: 6.6, d: .8, r: 10 }, { t: 7.4, d: .6, r: 0, hop: 1 }], { z: 10 }),
@@ -192,8 +183,7 @@ const Puppet = (() => {
     A('sp:npc_princess', 64, 74, 30, [{ t: .3, d: .8, o: 1 }], { o: 0, loop: 'wave' }),
     A('hero', 14, 86, 20, [{ t: .6, d: .8, o: 1 }], { o: 0, loop: 'hop', z: 9 }),
     A('ic:calf', 86, 88, 10, [], { loop: 'hop' }),
-    ...[[30, 44], [70, 38], [50, 30]].map(([x, y], i) => pop(x, y, 1.2 + i * .5, 16, '#ffe28a')),
-    end(2)
+    ...[[30, 44], [70, 38], [50, 30]].map(([x, y], i) => pop(x, y, 1.2 + i * .5, 16, '#ffe28a'))
   ] });
 
   /* 영등할망 */
@@ -235,8 +225,7 @@ const Puppet = (() => {
   S.yeongdeung_f_2 = () => ({ bg: 'haenyeo', actors: [
     A('sp:yeongdeung', 56, 62, 36, [{ t: .6, d: 5.4, to: [108, 6], s: .3, ease: 'ease-in' }], { loop: 'float', z: 8 }),
     ...[0, 1, 2, 3].map(i => fx('wind', 40 + i * 6, 60 - i * 8, 26, 1, [{ t: .8 + i * .7, d: .01, o: .8 }, { t: .8 + i * .7, d: 2, to: [118, 10 + i * 6], o: 0, ease: 'linear' }], { o: 0, r: -40, z: 6 })),
-    A('hero', 30, 90, 24, [], { loop: 'wave', z: 20 }),
-    end(4.4)
+    A('hero', 30, 90, 24, [], { loop: 'wave', z: 20 })
   ] });
 
   /* 백주또 */
@@ -295,8 +284,7 @@ const Puppet = (() => {
     A('sp:baekjudo', 50, 76, 42, [{ t: 0, d: .8, o: 1 }], { o: 0, loop: 'sway', z: 5 }),
     glow(50, 64, 70, .4),
     ...[[18, 84], [32, 88], [68, 88], [82, 84]].map(([x, y], i) => grow(kids[i], x, y, 14, .8 + i * .45, { loop: 'hop', z: 8 })),
-    A('hero', 90, 96, 18, [{ t: 2.4, d: .6, o: 1 }], { o: 0, loop: 'wave', z: 9 }),
-    end(3)
+    A('hero', 90, 96, 18, [{ t: 2.4, d: .6, o: 1 }], { o: 0, loop: 'wave', z: 9 })
   ] });
 
   /* 대본이 없는 장면: 신과 주인공이 함께 숨 쉰다 */

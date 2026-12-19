@@ -162,7 +162,7 @@ const Game = (() => {
     G = godById(id); stage = 'meet'; n = 0; task = null; busy = false;
     clearTaskMarks(); Tasks.abort();
     map.style.setProperty('--accent', G.color); $('#s-map').style.setProperty('--accent', G.color);
-    $('#bgLayer').innerHTML = Art.BG[G.bg1]();
+    $('#bgLayer').innerHTML = Art.BG[G.bg1](SKY.map(G.id));
     $('#itemLayer').innerHTML = '';
     const k = scale();
     god = Rig.create(G.id, { k }); setActor(godEl, god); $('.tag', godEl).textContent = G.name;
@@ -230,7 +230,7 @@ const Game = (() => {
   }
   function startTask(k) {
     n = k; task = TASKS[G.id][k]; stage = 'tool';
-    if (k === 2) $('#bgLayer').innerHTML = Art.BG[G.bg2]();
+    if (k === 2) $('#bgLayer').innerHTML = Art.BG[G.bg2](SKY.map(G.id));
     Tasks.begin({ god: G, hero: heroKey(), Snd, toast, fill });
     clearTaskMarks();
     const g = task.giver, el = document.createElement('div');
@@ -247,7 +247,7 @@ const Game = (() => {
   async function checkGiver(r) {
     if (stage !== 'tool' || !giver || distPx(pos, { x: GIVER_AT.x, y: GIVER_AT.y + 4 }, r) > 95) return;
     busy = true; target = null; $('#target').hidden = true; me.walking = false;
-    const res = await Tasks.get(task.tool, 1, { note: task.giver.sp ? `${task.giver.label}: "이걸 가져가렴."` : `${task.giver.label}에서 찾았어요.` });
+    const res = await Tasks.get(task.tool, 1, { note: task.giver.note ? task.giver.note : task.giver.sp ? `${task.giver.label}: "이걸 가져가렴."` : `${task.giver.label}에서 찾았어요.` });
     if (res === 'keep') {
       stage = 'go'; giver.el.classList.remove('wait'); giver.el.classList.add('given');
       sign = document.createElement('button'); sign.type = 'button'; sign.className = 'sign';
@@ -278,14 +278,19 @@ const Game = (() => {
     if (busy) return;
     busy = true; target = null; $('#target').hidden = true; talkBtn.hidden = true;
     me.facing = pos.x > G.map.god.x ? -1 : 1;
-    if (stage === 'meet') { await say(G.talk1, 'talk1'); startTask(1); }
+    if (stage === 'meet') {
+      // 첫 대화 전에 보여 줄 이야기 장면(삼성신화: 땅속에서 솟아오르는 세 신인)
+      if (CUTS[G.id].intro.length) { await playCut(CUTS[G.id].intro); go('map'); }
+      await say(G.talk1, 'talk1'); startTask(1);
+    }
     else if (stage === 'tool') { await say([`먼저 ${task.giver.label} 쪽에서 ${eulReul(ITEMS[task.tool].name)} 얻어 오렴.`]); }
     else if (stage === 'go') { await say([`표지판을 눌러 '${task.place}'(으)로 가 보렴.`]); }
     else if (stage === 't1done') {
       god.expr('happy', 1800);
-      await say(G.done1, 'done1');
-      await playCut(CUTS[G.id].anim1); go('map');
-      await say(G.talk2, 'talk2'); startTask(2);
+      // cutFirst: 이야기 장면을 먼저 보고 나서 신과 대화한다(삼성신화: 상자·공주 장면 뒤에 '새 살림' 대화)
+      if (G.cutFirst) { await playCut(CUTS[G.id].anim1); go('map'); god.expr('happy', 1800); await say(G.done1, 'done1'); }
+      else { await say(G.done1, 'done1'); await playCut(CUTS[G.id].anim1); go('map'); }
+      await say(G.talk2, G.mute2 ? null : 'talk2'); startTask(2);
     } else if (stage === 't2done') {
       god.expr('happy', 1800);
       await say(G.done2, 'done2');

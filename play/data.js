@@ -58,6 +58,7 @@ const GODS = [
   {
     id: 'samsin', name: '삼성신화', intro: '땅에서 솟아 탐라국을 세운 세 신인',
     img: 'assets/sp/samsin.webp', color: '#7d9a6a', scene: 'shore', bg1: 'honinji', bg2: 'samsaseok',
+    cutFirst: true,   // 석함을 건진 뒤 이야기 장면(상자·공주)을 먼저 보고 '새 살림' 대화를 한다
     map: {
       start: { x: 50, y: 88 }, god: { x: 50, y: 40 },
     },
@@ -98,6 +99,7 @@ const GODS = [
   {
     id: 'baekjudo', name: '백주또', intro: '제주 마을 당신(堂神)들의 어머니 신',
     img: 'assets/sp/baekjudo.webp', color: '#9a5a7a', scene: 'village', bg1: 'songdang', bg2: 'shrines',
+    mute2: true,      // talk2 대사를 반찬 게임에 맞게 바꿔서 녹음된 목소리를 틀지 않는다
     map: {
       start: { x: 50, y: 88 }, god: { x: 50, y: 46 },
     },
@@ -109,8 +111,8 @@ const GODS = [
     done1: ['모두 왔구나. 이제 저마다 맡을 마을로 가거라.', '마을 사람들을 잘 돌보아야 한다.'],
     talk2: [
       '내 남편 소천국은 오늘도 밭을 갈고 있단다.',
-      '점심을 가져다주어야 하는데, 돌밭길이라 국을 쏟기 쉽구나.',
-      '{닉아}, 점심 광주리를 소천국에게 날라 다오.'
+      '점심상을 차려 보내려는데, 반찬은 꼭 정해진 순서대로 올려야 한단다.',
+      '{닉아}, 내가 보여 주는 반찬 순서를 잘 기억했다가 밥상을 차려 다오.'
     ],
     done2: ['점심을 잘 날라 주었구나. 고맙다.', '그런데 밭 쪽이 어째 조용하구나. 함께 가 보자.'],
   }

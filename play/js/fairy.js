@@ -199,6 +199,8 @@ const Fairy = (() => {
     e.preventDefault();
     const q = inp.value.trim(); if (!q || busy) return;
     inp.value = ''; lastQ = '';
+    // 한글 없이 외국어(영어·일본어·중국어 등)로만 물으면 영어로 한국어만 된다고 알린다
+    if (!/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(q) && /\p{L}/u.test(q)) { run(q, () => reply([{ t: D.foreign }])).then(() => inp.focus()); return; }
     run(q, async () => {
       if (AI) {
         const th = add(THINK, 'bot', 'think'); const a = await askAgent(q); th.remove();

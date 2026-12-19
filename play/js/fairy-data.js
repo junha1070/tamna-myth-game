@@ -6,6 +6,7 @@ const FAIRY = {
   name: 'AI귤요정',
   greet: '혼저옵서예~ 저는 AI귤요정이에요. 궁금한 것을 물어보세요♥',
   unknown: '음… 그건 저장된 정보에는 없어요. 추천 질문을 눌러 보시겠어요?',
+  foreign: 'Sorry! AI귤요정 (AI Tangerine Fairy) currently supports Korean only.',
 
   questions: [
     { id: 'screen', label: '📍 이 화면은 뭐예요?' },
@@ -34,7 +35,7 @@ const FAIRY = {
     jacheongbi: '서천꽃밭에서 꽃감관을 피해 꽃을 꺾었던 거 기억나요?',
     samsin: '온평리 바닷가에서 파도를 넘어 석함을 건지고, 삼사석에서 활을 쏘았던 거 기억나요?',
     yeongdeung: '해녀들 줄 끝에서 박자 맞춰 씨를 던지고, 짚배를 띄워 영등할망을 배웅했던 거 기억나요?',
-    baekjudo: '흩어진 아이들을 본향당 마당으로 데려오고, 바구니를 이고 돌밭길을 건넜던 거 기억나요?'
+    baekjudo: '흩어진 아이들을 본향당 마당으로 데려오고, 백주또가 보여 준 반찬 순서대로 밥상을 차렸던 거 기억나요?'
   },
   notMet: '아직 게임하기에서 {god}{를} 도와주지 않았어요. 게임하기에서 {god}의 이야기를 먼저 만나 보면 이 장소가 더 반가울 거예요!',
 
