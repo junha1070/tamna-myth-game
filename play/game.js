@@ -6,6 +6,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const itemImg = p => `<img class="itm" src="assets/ic/item_${p.id}.webp" alt="" draggable="false">`;
 const hasBatchim = w => { const c = (w || '').charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 const eulReul = w => w + (hasBatchim(w) ? '을' : '를');
 const godById = id => GODS.find(g => g.id === id);
@@ -491,7 +492,7 @@ const Travel = (() => {
     $('#places').innerHTML = PLACES.map(p => {
       const got = S.items[p.id], d = h ? distM(h, p) : null, near = d !== null && d <= NEAR_M;
       return `<div class="place ${near ? 'near' : ''}">
-        <div class="ic ${got ? '' : 'no'}">${p.icon}</div>
+        <div class="ic ${got ? '' : 'no'}">${itemImg(p)}</div>
         <div><h4>${esc(p.name)} <small style="color:var(--muted);font-weight:500">· ${esc(godById(p.god).name)}</small></h4>
         <p>${got ? `「${esc(p.item)}」 획득 · ${today(new Date(got))}` : near ? '도착! 아이템을 받을 수 있어요' : d !== null ? `여기서 약 ${fmt(d)} · 200m 안에 들어가면 아이템을 받아요` : '위치를 확인하면 거리가 보여요'}</p>
         <div class="acts">
@@ -506,7 +507,7 @@ const Travel = (() => {
     if (S.items[p.id] || !h || distM(h, p) > NEAR_M) return;
     S.items[p.id] = new Date().toISOString(); save(); Snd.done();
     const fx = document.createElement('div'); fx.className = 'get-fx';
-    fx.innerHTML = `<div class="box"><div class="big">${p.icon}</div><p>「${esc(p.item)}」 획득!</p><p style="font-size:14px;font-weight:500;color:var(--ink-2)">기록 확인하기에서 볼 수 있어요</p></div>`;
+    fx.innerHTML = `<div class="box"><div class="big">${itemImg(p)}</div><p>「${esc(p.item)}」 획득!</p><p style="font-size:14px;font-weight:500;color:var(--ink-2)">기록 확인하기에서 볼 수 있어요</p></div>`;
     fx.onclick = () => fx.remove(); document.body.appendChild(fx); setTimeout(() => fx.remove(), 2600);
     if (typeof Fairy !== 'undefined') Fairy.gotItem(p);
     render();
@@ -546,7 +547,7 @@ const Travel = (() => {
       leafletState = 'ready'; $('#jmap').innerHTML = '';
       lmap = L.map('jmap', { attributionControl: true }).setView([33.38, 126.56], 9);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(lmap);
-      PLACES.forEach(p => L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: `<div class="pin-ic">${p.icon}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(lmap).bindTooltip(p.name));
+      PLACES.forEach(p => L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: `<div class="pin-ic">${itemImg(p)}</div>`, iconSize: [36, 36], iconAnchor: [18, 18] }) }).addTo(lmap).bindTooltip(p.name));
       updateMap();
     };
     js.onerror = () => { leafletState = 'failed'; drawSvg(); };
@@ -564,7 +565,7 @@ const Travel = (() => {
     const P = (lat, lng) => [10 + (lng - 126.14) / .84 * 380, 14 + (33.57 - lat) / .38 * 164], h = here();
     $('#jmap').innerHTML = `<svg viewBox="0 0 400 200" role="img" aria-label="제주 지도">
       <path d="M18,108 C12,84 40,62 84,52 C130,40 200,34 262,40 C318,46 362,60 384,82 C398,96 396,118 380,132 C352,152 300,166 236,172 C170,178 104,176 60,162 C34,152 22,126 18,108 Z" fill="#2c4636" stroke="#4e7a62"/>
-      ${PLACES.map(p => { const [x, y] = P(p.lat, p.lng); return `<text x="${x}" y="${y + 6}" font-size="16" text-anchor="middle">${p.icon}</text>`; }).join('')}
+      ${PLACES.map(p => { const [x, y] = P(p.lat, p.lng); return `<image href="assets/ic/item_${p.id}.webp" x="${x - 12}" y="${y - 12}" width="24" height="24"/>`; }).join('')}
       ${h ? (() => { const [x, y] = P(h.lat, h.lng); return `<circle cx="${x}" cy="${y}" r="6" fill="#3aa0ff" stroke="#fff" stroke-width="2"/>`; })() : ''}
     </svg>`;
   }
@@ -605,8 +606,8 @@ const Records = (() => {
   function renderItems() {
     $('#rItems').innerHTML = PLACES.map(p => {
       const got = S.items[p.id];
-      return got ? `<div class="dex-cell has"><div class="ic">${p.icon}</div><b>${esc(p.item)}</b><small>${today(new Date(got))} 획득</small></div>`
-        : `<div class="dex-cell no"><div class="ic">${p.icon}</div><b>???</b><small>힌트: ${esc(p.name)}에 가 보세요</small></div>`;
+      return got ? `<div class="dex-cell has"><div class="ic">${itemImg(p)}</div><b>${esc(p.item)}</b><small>${today(new Date(got))} 획득</small></div>`
+        : `<div class="dex-cell no"><div class="ic">${itemImg(p)}</div><b>???</b><small>힌트: ${esc(p.name)}에 가 보세요</small></div>`;
     }).join('');
   }
   async function renderPhotos() {
@@ -674,8 +675,12 @@ const Records = (() => {
     // 모은 아이템
     const got = PLACES.filter(p => S.items[p.id]);
     c.textAlign = 'left'; c.fillStyle = '#F5F1E6'; c.font = F(36, 400); c.fillText(`모은 아이템 ${got.length} / ${PLACES.length}`, 72, 716);
-    c.font = '54px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-    PLACES.forEach((p, i) => { c.globalAlpha = S.items[p.id] ? 1 : .18; c.fillText(p.icon, 72 + i * 92, 790); }); c.globalAlpha = 1;
+    const itIm = await Promise.all(PLACES.map(p => loadImg(`assets/ic/item_${p.id}.webp`)));
+    PLACES.forEach((p, i) => {
+      if (!itIm[i]) return;
+      c.save(); if (!S.items[p.id]) { c.globalAlpha = .25; c.filter = 'grayscale(1)'; }
+      c.drawImage(itIm[i], 68 + i * 92, 730, 80, 80); c.restore();
+    });
     // 가장 최근 사진
     let list = []; try { list = await DB.all(); } catch (e) { /* 사진 없음 */ }
     const last = list.sort((a, b) => b.id - a.id)[0], bx = 72, by = 830, bw = W - 144, bh = 400;

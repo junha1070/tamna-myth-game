@@ -744,3 +744,12 @@ html.pc #map, html.pc .has-inv #map, html.pc #s-task .map.tk { top: 0; bottom: 0
 .ob.mcount { transform: translate(-50%, -50%); font-size: 96px; font-weight: 900; color: #fff; text-shadow: 0 4px 0 #9a5a7a, 0 8px 18px rgba(0, 0, 0, .5); line-height: 1; z-index: 160 !important; pointer-events: none; }
 .ob.mcount.pop { animation: mpop .8s ease-out; }
 @keyframes mpop { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 30% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; } 60% { transform: translate(-50%, -50%) scale(1); } 100% { transform: translate(-50%, -50%) scale(1); opacity: .2; } }
+
+/* ================= 종이 아이템·메뉴 그림 ================= */
+.itm { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
+.place .ic { padding: 4px; }
+.dex-cell .ic .itm { width: 56px; height: 56px; margin: 0 auto; }
+.get-fx .big .itm { width: 150px; height: 150px; margin: 0 auto; }
+.pin-ic .itm { width: 36px; height: 36px; }
+.btn.big:has(.mi) { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.btn.big .mi { display: block; flex: none; width: 40px; height: 40px; object-fit: contain; margin: -6px 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
