@@ -256,7 +256,6 @@ const Puppet = (() => {
   S.baekjudo_l_1 = () => ({ bg: 'farm', actors: [
     A('sp:npc_socheon', 66, 80, 32, [{ t: 3, d: .6, r: 6 }, { t: 4.4, d: .6, r: 0 }], { f: -1 }),
     A('sp:npc_monk', -14, 82, 30, [{ t: .3, d: 2.4, to: [34, 82], walk: 1 }, { t: 2.9, d: .8, r: 8 }, { t: 5.8, d: .8, r: 0, hop: 2 }], { z: 6 }),
-    label('배가 고프오…', 32, 38, 2.4, { cls: 'warm' }),
     ...toss(['ic:tool_lunch', 'ic:tteok', 'ic:tangerine'], [62, 58], [[38, 62], [36, 60], [40, 61]], 3.6, .6, { h: 7, arc: 12, stay: 1 }),
     A('hero', 88, 88, 18, [], { loop: 'sway', z: 9 })
   ] });

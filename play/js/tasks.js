@@ -1172,7 +1172,7 @@ MOD.meal = T => {
     const swap = () => { const s = document.createElement('span'); s.className = 'emo'; s.textContent = i.dataset.emo; i.replaceWith(s); };
     if (i.complete && !i.naturalWidth) swap(); else i.addEventListener('error', swap, { once: true });
   });
-  const SLOTS = [[18, 38], [34, 28], [50, 25], [66, 28], [82, 38]];   // 밥상 윗면의 1~5번 자리(밥상 그림 안의 %)
+  const SLOTS = [[25, 19], [46.5, 16], [68, 19], [35, 38], [58, 38]];   // 둥근 밥상 윗면의 1~5번 자리(밥상 그림 안의 %): 뒷줄 3개, 앞줄 2개
   T.sprite('baekjudo', 20, 50, .3);
   const bubble = T.el('', 58, 24, 'mbubble'); bubble.hidden = true;
   const table = T.el(`<img class="mt-img" src="${ASSET}ic/table.webp" alt="밥상" draggable="false">` + SLOTS.map(([x, y], i) => `<i class="mslot" style="left:${x}%;top:${y}%"><b>${i + 1}</b></i>`).join(''), 50, 67, 'mtable');
