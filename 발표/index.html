@@ -128,6 +128,8 @@ body.video #hud, body.video #start, body.video #notes { display: none !important
   <!-- ===== 1장 · 문제 (20초) : 움직임 1, 2, 3 ===== -->
   <section class="slide" data-slide="1">
     <img class="bgimg" src="img/ai_problem.webp" alt="">
+    <!-- 움직이는 배경 (10초, 1번 글자와 함께 한 번 재생하고 마지막 장면에서 멈춤). 돌하르방은 첫 장면으로 고정 -->
+    <video class="bgimg bgvid" data-vstep="1" src="vid/s1.mp4" poster="img/ai_problem.webp" muted playsinline preload="auto"></video>
     <div class="shade-l"></div>
     <div class="abs step left" data-step="1" style="left:110px; top:150px;"><i class="nb">1</i>
       <div class="kicker">문제</div>
@@ -228,6 +230,8 @@ body.video #hud, body.video #start, body.video #notes { display: none !important
   <!-- ===== 5장 · 마무리 (15초) : 움직임 12, 13 ===== -->
   <section class="slide" data-slide="5">
     <img class="bgimg" src="img/ai_ending.webp" alt="">
+    <!-- 움직이는 배경 (7초, 12번 글자와 함께 한 번 재생하고 마지막 장면에서 멈춤): 다섯 인물이 길 끝에서 걸어오고 할머니가 아이에게 흙을 나눠 줌 -->
+    <video class="bgimg bgvid" data-vstep="12" src="vid/s5.mp4" muted playsinline preload="auto"></video>
     <div class="shade-l"></div>
     <div class="abs step left" data-step="12" style="left:120px; top:150px;"><i class="nb">12</i>
       <div class="kicker">마무리</div>
@@ -261,11 +265,29 @@ const SCRIPT = [
   { n: 13, slide: 5, move: '게임 주소 + "감사합니다"', say: '게임은 화면의 주소에서 바로 해 보실 수 있습니다. 들어 주셔서 감사합니다.' }
 ];
 
+/* 직접 말로 발표할 때의 대본 (대본.md와 같은 내용). S 키로 보인다. SCRIPT의 say는 P 키 음성·자막용 옛 문장이라 음성에 맞춰 그대로 둔다 */
+const TALK = {
+  0: '안녕하세요, 김준하입니다.',
+  1: '여러분, 제주 신화에 대해 잘 알고 계신가요? 제주로 여행을 오면, 보통 사진만 찍고 떠나는 경우가 많습니다.',
+  2: '그런데 제주에는 장소마다 신화가 숨어 있습니다. 그걸 아는 분은 많지 않습니다.',
+  3: '그러다 보니 제주 여행이, 그저 보는 여행에 머물고 맙니다.',
+  4: '그래서 만든 게임이, 신들의 섬, 탐라입니다. 종이 공예로 꾸민 제주에서 다섯 신을 만나는 게임입니다.',
+  5: '시작 화면에는, 어디서든 하는 게임하기, 제주에서 하는 여행하기, 모아 보는 기록 확인하기가 있습니다.',
+  6: '게임에서 만난 신을 진짜 제주에서 다시 만나고, 그 여행은 내 기록으로 남습니다.',
+  7: '그럼 화면으로 보여 드리겠습니다. 먼저 신 카드를 고릅니다. 오늘은 제주 마을 신들의 어머니, 백주또를 만나 보겠습니다. 지도에서 걸어가 말을 걸면, 이렇게 부탁을 해 옵니다.',
+  8: '이 부탁은 원작 신화에서 가져왔습니다. 백주또의 상차림을, 반찬 순서를 기억하는 게임으로 옮겼습니다. 성공하면 짧은 애니메이션으로 이야기가 이어집니다.',
+  9: '다섯 신은 이야기도, 게임도 모두 다릅니다. 제주에 가면, 지도에 신화 장소 일곱 곳이 나옵니다. 이백 미터 안으로 들어가면 신의 아이템을 받고, 모은 아이템은 기록 카드로 친구와 나눌 수 있습니다.',
+  10: '이 게임의 기획 의도는, 신화를 실제 여행과 잇는 것입니다. 백주또의 상차림처럼, 원작을 게임 규칙과 실제 장소에 담았습니다.',
+  11: '그러면 무엇이 달라질까요? 유명한 포토존을 넘어, 신화가 숨은 제주 곳곳을 찾아가게 됩니다. 늘 보던 제주를 새롭게 발견하는 것입니다.',
+  12: '신들의 섬, 탐라는 보는 여행을 직접 겪는 여행으로 바꿉니다. 이야기를 알고 간 곳은, 오래 기억에 남으니까요.',
+  13: '여러분은 어떤 신을 가장 먼저 만나고 싶으신가요? 지금 화면의 주소에서 바로 해 보실 수 있습니다. 들어 주셔서 감사합니다.',
+};
 const stage = document.getElementById('stage');
 const slides = [...document.querySelectorAll('.slide')];
 const steps = [...document.querySelectorAll('[data-step]')];
 const tabs = [...document.querySelectorAll('[data-tab]')];
 let cur = 0;   // 0 = 시작 전(1장 배경만), 1~13 = 움직임 번호
+let frozenMode = false;   // 영상 파일 만들기(__frame) 중에는 배경 영상을 직접 시각으로 맞춘다
 
 /* 문장마다 만든 음성(audio/v01~v13.wav)의 길이와, 각 문장이 실제로 말해지는 구간 [시작, 끝](초).
    음성 인식(whisper.cpp)으로 단어별 시각을 뽑고, 대본 글자에 맞춘 뒤, ffmpeg로 찾은 실제 소리의 시작·끝에 맞춘 값 (audio/cues.json) */
@@ -323,7 +345,22 @@ function render(instant) {
   document.getElementById('start').style.display = cur === 0 ? '' : 'none';
   document.getElementById('hud').textContent = cur === 0 ? '시작 전' : `${slideNo}장 · 움직임 ${cur} / ${SCRIPT.length}`;
   const s = SCRIPT[cur - 1];
-  document.getElementById('notes').innerHTML = s ? `<b>${s.n}.</b> ${s.say}` : '→ 키를 누르면 1번부터 시작해요';
+  document.getElementById('notes').innerHTML = s ? `<b>${s.n}.</b> ${TALK[s.n]}` : `${TALK[0]} (→ 키를 누르면 1번부터 시작해요)`;
+  if (!frozenMode) syncVids();
+}
+/* 움직이는 배경: data-vstep 번호가 나올 때 처음부터 한 번 재생, 끝나면 마지막 장면에 멈춤.
+   그 번호보다 앞으로 돌아가면 처음 장면으로 되돌린다. 다른 장으로 가면 멈춘다. */
+const bgVids = [...document.querySelectorAll('.bgvid')];
+let lastCur = 0;
+function syncVids() {
+  const slideNo = cur === 0 ? 1 : SCRIPT[cur - 1].slide;
+  bgVids.forEach(v => {
+    const vs = +v.dataset.vstep, here = +v.closest('.slide').dataset.slide === slideNo;
+    if (cur < vs) { v.pause(); if (v.currentTime) v.currentTime = 0; }
+    else if (cur === vs && lastCur < vs) { v.currentTime = 0; v.play().catch(() => {}); }
+    else if (!here) v.pause();
+  });
+  lastCur = cur;
 }
 function go(d) {
   const next = Math.max(0, Math.min(SCRIPT.length, cur + d));
@@ -368,6 +405,11 @@ addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P' || e.key =
 let frozen = { step: -1, anims: [] };
 window.__frame = (t) => {
   const tl = timeline();
+  frozenMode = true;
+  bgVids.forEach(v => {   // 움직이는 배경도 그 시각의 장면으로 맞춘다
+    const st = tl.steps.find(x => x.n === +v.dataset.vstep);
+    v.pause(); v.currentTime = Math.max(0, Math.min((v.duration || 0) - 0.04, t - st.start));
+  });
   let i = -1; while (i + 1 < tl.steps.length && t >= tl.steps[i + 1].start) i++;
   const s = tl.steps[i], step = s ? s.n : 0;
   if (step !== frozen.step) {
